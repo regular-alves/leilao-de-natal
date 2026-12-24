@@ -116,7 +116,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 - [X] T025 [P] Acrescentar ao `README.md`, em pt-BR, como usar a v2 no evento, como criar a chave do Ably, onde colocá-la (`.env.local` e variáveis de ambiente da Vercel) e o limite de segurança da seção 9 de `research.md`
 - [X] T026 Executar as verificações automáticas de `specs/002-live-guest-bids/quickstart.md`, a busca pela chave nos arquivos do navegador e a conferência de que `/` continua estática e não carrega o Ably; repetir os cenários de `specs/001-live-auction/quickstart.md`
-- [ ] T027 (dono) Validar com a chave real e ao menos dois celulares os cenários de `specs/002-live-guest-bids/quickstart.md`, em uma prévia da Vercel com `ABLY_API_KEY` cadastrada, e conferir o consumo no painel do Ably
+- [ ] T027 (dono) Validar com a chave real e ao menos dois celulares os cenários de `specs/002-live-guest-bids/quickstart.md`, em uma prévia da Vercel com `ABLY_API_KEY` cadastrada (login da prévia: ver a Preparação do quickstart), e conferir o consumo no painel do Ably
 
 ---
 

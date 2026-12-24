@@ -60,8 +60,9 @@ começa de novo.
 
 - **No computador do anfitrião**: a contagem pausa e aparece "Sem conexão. A contagem foi pausada.". Quando a conexão
   voltar, toque em **Continuar**: a contagem não volta sozinha. Não recarregue a página.
-- **Em um celular**: aparece "Reconectando…" e os lances ficam bloqueados. Um lance feito na queda não é reenviado. Ao
-  voltar, o celular mostra a situação atual.
+- **Em um celular**: aparece "Reconectando…" e os lances ficam bloqueados. Depois desse aviso, nenhum lance é enviado.
+  Um toque feito instantes antes dele ainda pode valer quando a conexão voltar: confira a situação na tela. Ao voltar, o
+  celular mostra a situação atual.
 - **Sem previsão de volta**: continue em `/`, registrando os lances à mão. Para isso, deixe `/` aberta em outra aba antes
   do evento. O lance atual não passa de uma versão para a outra: anote-o.
 

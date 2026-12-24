@@ -63,7 +63,7 @@ Todas as condições são necessárias:
 | `deadline` | Término calculado no celular ao receber `running` |
 | `connected` | Conexão própria com o Ably |
 | `hostPresent` | Há anfitrião na presença |
-| `pending` | `requestId` e `turn` do pedido sem resposta, e quando foi enviado |
+| `pending` | `requestId`, `turn` e `session` do pedido sem resposta, e quando foi enviado |
 | `notice` | Resultado do último pedido |
 
 **Estado recebido**: é aceito se a `session` for nova ou se `version` for maior que a atual.

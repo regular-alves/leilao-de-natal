@@ -152,7 +152,9 @@ src/
     │   ├── roomCode.ts            # gerar, normalizar e validar
     │   ├── hostAuction.ts         # reducer do anfitrião e aceitação de lances
     │   ├── guestView.ts           # estado recebido, pedido pendente e tempo local
-    │   └── messages.ts            # tipos e validação das mensagens
+    │   ├── messages.ts            # tipos e validação das mensagens
+    │   ├── alert.ts               # tempo restante a partir do qual o relógio entra em alerta
+    │   └── roomTexts.ts           # textos das telas da sala
     ├── room/
     │   ├── channel.ts             # interface usada pelas telas
     │   ├── ablyChannel.ts         # única parte que importa o Ably

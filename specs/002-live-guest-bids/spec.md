@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft, com plano em [plan.md](./plan.md); implementação futura
+**Status**: Implementada; falta a validação do dono (T027). Plano em [plan.md](./plan.md)
 
 **Input**: pedido do dono: criar em `/v2` uma segunda versão do leilão, em que os convidados dão lances em tempo real
 pelo celular, usando o Ably (plano gratuito) como canal de mensagens. A versão atual não pode mudar.
@@ -242,8 +242,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - Regras em TypeScript puro, com testes antes do código e relógio simulado. Nos testes, substitua o Ably por um canal
   falso; a suíte não deve usar a rede nem a chave real.
 
-**Ambiente**: `.env.local` já é ignorado pelo git, pela regra `.env*.local`. O arquivo `.env.example` ainda não existe. O
-dono coloca o valor real no `.env.local` e nas variáveis de ambiente do projeto na Vercel.
+**Ambiente**: `.env.local` já é ignorado pelo git, pela regra `.env*.local`. O arquivo `.env.example` traz a linha
+de exemplo. O dono coloca o valor real no `.env.local` e nas variáveis de ambiente do projeto na Vercel.
 
 ## Assumptions
 
