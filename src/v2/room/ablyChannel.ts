@@ -17,7 +17,7 @@ function hasRole(member: Member, role: "host" | "guest"): boolean {
 
 const isHost = (member: Member) => hasRole(member, "host") && member.clientId.startsWith("host-");
 
-/** When a host took the room, by the clock of its device. */
+/** When a host took the room, by the clock of Ably: the clocks of the devices differ. */
 function takenAt(member: Member): number {
   const since = (member.data as { since?: unknown }).since;
   return typeof since === "number" ? since : 0;
@@ -87,6 +87,8 @@ function open(room: string, clientId: string, onStatus: (status: ConnectionStatu
       return channel;
     },
     isConnected: () => !closed && client.connection.state === "connected",
+    /** The time of the service, the same for every device. */
+    time: () => client.time(),
     isClosed: () => closed,
     close,
   };
@@ -176,7 +178,8 @@ export const ablyConnector: RoomConnector = {
         events.onOtherHost(true);
         return;
       }
-      since = Date.now();
+      since = await link.time();
+      if (link.isClosed()) return;
       await estado.presence.enter({ role: "host", since });
       if (link.isClosed()) return;
       hosting = true;

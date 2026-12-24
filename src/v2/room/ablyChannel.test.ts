@@ -46,6 +46,7 @@ const sdk = vi.hoisted(() => {
   class Realtime {
     created: Channel[] = [];
     connectionListener: Listener = () => {};
+    time = vi.fn(async () => Date.now());
     connection = {
       state: "initialized",
       on: (listener: Listener) => {
@@ -352,6 +353,31 @@ describe("host", () => {
 
     expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
     expect(estado.presence.enter).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells when it took the room by the clock of Ably, the same for all devices", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(5000);
+    const { client, estado } = connectHost();
+    client.time.mockResolvedValue(1000);
+
+    estado.emit("attached");
+    await settle();
+
+    expect(estado.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "host", since: 1000 });
+  });
+
+  it("tries again shortly when it cannot get the time of Ably", async () => {
+    vi.useFakeTimers();
+    const { client, estado, events } = connectHost();
+    client.time.mockRejectedValueOnce(new Error("no network"));
+
+    estado.emit("attached");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(estado.presence.enter).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(estado.presence.enter).toHaveBeenCalledTimes(1);
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it("does not take over a room with another host", async () => {

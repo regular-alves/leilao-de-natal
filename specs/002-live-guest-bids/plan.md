@@ -89,8 +89,8 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
   contagem não retoma sozinha. Sem conexão, ela não pode ser iniciada.
 - Ao abrir, o anfitrião só entra em uma sala sem outro anfitrião; senão, mostra a sala ocupada, com "Tentar de novo".
 - **Um só anfitrião conduz: entre dois, fica o que assumiu a sala por último.** A presença de cada um leva o horário em que
-  assumiu (`since`). Quem volta de uma queda só publica depois de ver a presença atualizada e, se outro tiver assumido
-  depois, sai da sala e mostra a sala ocupada; o leilão dele fica em memória, pausado. Se dois entrarem juntos, o mesmo
+  assumiu (`since`), pela hora do Ably, porque os relógios dos aparelhos diferem.
+  Quem volta de uma queda só publica depois de ver a presença atualizada e, se outro tiver assumido depois, sai da sala e mostra a sala ocupada; o leilão dele fica em memória, pausado. Se dois entrarem juntos, o mesmo
   critério deixa um só. Com horários iguais, decide o identificador.
 - Quem conduz publica o estado de novo quando outro anfitrião entra ou sai da presença. Antes de perceber a queda, o SDK
   ainda aceita o que o anfitrião publica e reenvia na volta, mesmo com a fila desligada e antes de o canal anexar;
