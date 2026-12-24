@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { auctionReducer, createInitialState } from "../auction/auction";
+import { currentBid } from "../auction/view";
 import { loadSettings, saveSettings } from "../settings/storage";
 import styles from "./AuctionApp.module.css";
 import { AuctionScreen } from "./AuctionScreen";
@@ -47,6 +48,7 @@ function Auction() {
   // Set when a time is refused; a press on the header button starts it over.
   const timeRefusedRef = useRef(false);
   const running = state.auction.timer.status === "running";
+  const hasBid = currentBid(state.auction) > 0;
 
   const tick = useCallback(() => dispatch({ type: "tick", now: Date.now() }), []);
 
@@ -67,6 +69,14 @@ function Auction() {
   useEffect(() => {
     if (state.settings !== loaded) saveSettings(state.settings);
   }, [state.settings, loaded]);
+
+  // With a bid, the browser asks before reloading or closing the page.
+  useEffect(() => {
+    if (!hasBid) return;
+    const askToConfirm = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", askToConfirm);
+    return () => window.removeEventListener("beforeunload", askToConfirm);
+  }, [hasBid]);
 
   function openSettings() {
     dispatch({ type: "pause", now: Date.now() });

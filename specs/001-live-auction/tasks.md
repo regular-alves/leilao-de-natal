@@ -101,7 +101,7 @@ configuração e estilo visual dispensam teste.
 
 **Independent Test**: cenário 5 do `quickstart.md`, em um computador
 
-- [ ] T023 [US4] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: ouvinte de `beforeunload` que chama `preventDefault()`, ativo só com lance atual maior que zero. Testar com lance, em "Arrematado!", na tela Configurações, sem lance, depois de desfazer tudo e depois de resetar
+- [X] T023 [US4] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: ouvinte de `beforeunload` que chama `preventDefault()`, ativo só com lance atual maior que zero. Testar com lance, em "Arrematado!", na tela Configurações, sem lance, depois de desfazer tudo e depois de resetar
 
 **Checkpoint**: as quatro histórias funcionam
 

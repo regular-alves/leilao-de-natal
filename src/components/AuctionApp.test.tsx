@@ -408,3 +408,78 @@ describe("saved settings", () => {
     expect(html).not.toContain("<main");
   });
 });
+
+describe("US4 - not losing the auction by accident", () => {
+  // True when the page asks the browser to confirm before reloading or closing.
+  const asksToLeave = () => !fireEvent(window, new Event("beforeunload", { cancelable: true }));
+
+  it("1. asks for confirmation with a bid", () => {
+    render(<AuctionApp />);
+    click("+ R$ 5");
+
+    expect(asksToLeave()).toBe(true);
+  });
+
+  it("1. asks for confirmation on the settings screen too", () => {
+    render(<AuctionApp />);
+    click("+ R$ 5");
+    click("Configurações");
+
+    expect(asksToLeave()).toBe(true);
+  });
+
+  it("2. asks for confirmation with the item sold", () => {
+    render(<AuctionApp />);
+    click("+ R$ 5");
+    advance(60_000);
+    expect(screen.getByText("Arrematado!")).toBeInTheDocument();
+
+    expect(asksToLeave()).toBe(true);
+  });
+
+  it.each<[string, () => void]>([
+    ["there was no bid", () => click("Iniciar leilão")],
+    [
+      "every bid was undone",
+      () => {
+        click("+ R$ 5");
+        click("+ R$ 10");
+        click("Desfazer");
+        click("Desfazer");
+      },
+    ],
+    [
+      "the auction was reset",
+      () => {
+        click("+ R$ 5");
+        click("Resetar leilão");
+      },
+    ],
+  ])("3. does not interfere when %s", (_, reach) => {
+    render(<AuctionApp />);
+    reach();
+
+    expect(asksToLeave()).toBe(false);
+  });
+
+  it("only listens to the page being left while there is a bid", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const calls = (spy: typeof add | typeof remove) =>
+      spy.mock.calls.filter(([type]) => type === "beforeunload").length;
+    render(<AuctionApp />);
+    expect(calls(add)).toBe(0);
+
+    click("+ R$ 5");
+    click("+ R$ 10");
+    expect(calls(add)).toBe(1);
+    expect(calls(remove)).toBe(0);
+
+    click("Resetar leilão");
+    expect(calls(add)).toBe(1);
+    expect(calls(remove)).toBe(1);
+
+    add.mockRestore();
+    remove.mockRestore();
+  });
+});
