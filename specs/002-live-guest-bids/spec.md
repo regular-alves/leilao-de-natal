@@ -35,8 +35,8 @@ A v2 contraria regras em vigor. Resolva estes pontos primeiro:
 ### Estado do código em 2026-12-24
 
 - Next.js 16 com App Router, TypeScript estrito, CSS Modules e Vitest. Código em inglês, textos da tela em pt-BR.
-- A spec da v1 é `specs/001-live-auction/`. Nesta data, na branch `001-live-auction`, só a história 1 dela está pronta;
-  desfazer, resetar, configurações e aviso ao sair (T014 a T025) ainda não existem. Comece a v2 depois do merge da 001.
+- A spec da v1 é `specs/001-live-auction/`. Nesta data, na branch `001-live-auction`, ela está completa (T001 a T025),
+  inclusive desfazer, resetar, configurações e aviso ao sair. Comece a v2 depois do merge da 001.
 - Úteis para a v2: `src/components/Garland.tsx` (festão), `src/format/format.ts` (reais e MM:SS), as cores em
   `src/app/globals.css` e, como modelo de regras puras, `src/auction/auction.ts`.
 
