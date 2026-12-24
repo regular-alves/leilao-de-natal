@@ -1,0 +1,76 @@
+# Research: Leilão de Natal v2
+
+Consulta em 2026-12-24. Um projeto descartável com o código atual, Next.js 16.5.3 e `ably` 2.30.0, sem `output: "export"`,
+confirmou com uma chave falsa que:
+
+- o build passa, `/` continua estática e as rotas novas são dinâmicas;
+- a rota devolve um TokenRequest com `leilao:*` e `Cache-Control: no-store`; sem a chave, responde 500; com `*`, 400;
+- nem o segredo nem o nome da variável aparecem nos arquivos do navegador, e a página da v1 não carrega o Ably.
+
+Não foi testado com uma chave real: entrega de mensagens, presença e reconexão ficam para a implementação.
+
+## 1. Quem decide o leilão
+
+- **Decision**: a tela do anfitrião, em memória, como na v1.
+- **Rationale**: não exige banco nem servidor com estado, e um só ponto de decisão ordena lances simultâneos.
+- **Alternatives considered**: decidir no servidor exigiria guardar o estado em outro serviço. Deixar cada celular decidir
+  faria as telas divergirem.
+
+## 2. Ably
+
+- **Decision**: SDK `ably` 2.30, com `Ably.Realtime` no navegador e `Ably.Rest` só na rota de token.
+- **Rationale**: escolha do dono. A SDK já cuida de reconexão, renovação de token e presença. O pacote traz ganchos de
+  React, mas a interface própria é suficiente e mais fácil de testar.
+- **Alternatives considered**: JWT é hoje a [recomendação do Ably](https://ably.com/docs/auth/capabilities) para
+  permissões; o dono pediu TokenRequest, que continua disponível.
+
+## 3. Dois canais por sala
+
+- **Decision**: `estado` e `lances` separados, com os modos de canal limitados ao que cada papel usa.
+- **Rationale**: cada mensagem é [contada também por quem a recebe](https://ably.com/docs/platform/pricing/message-counting).
+  Com 30 convidados, um lance custa cerca de 33 mensagens: 2 no pedido e 31 no estado. Em 500 lances, são perto de 17 mil,
+  ou 0,3% dos [6 milhões mensais](https://ably.com/docs/platform/pricing/limits).
+- **Alternatives considered**: um canal único entregaria cada pedido e cada entrada a todos os celulares.
+
+## 4. Conflito entre lances
+
+- **Decision**: cada pedido leva o turno visto pelo convidado; só vale se ainda for o atual.
+- **Rationale**: ninguém paga mais do que viu na tela, e repetições são recusadas sem guardar um histórico de pedidos.
+- **Alternatives considered**: comparar só o valor falha quando Desfazer devolve o lance ao mesmo número. Aceitar todos em
+  sequência faria um toque em R$ 25 virar R$ 30.
+
+## 5. Estado para quem entra
+
+- **Decision**: o convidado pede com `sync`, e o anfitrião publica o estado completo.
+- **Rationale**: funciona a qualquer momento e serve também para a volta de uma queda longa.
+- **Alternatives considered**: [`rewind`](https://ably.com/docs/channels/options/rewind) alcança só 2 minutos sem
+  persistência, e uma pausa pode durar mais.
+
+## 6. Tempo nos celulares
+
+- **Decision**: enviar o tempo restante; cada celular conta a partir do recebimento.
+- **Rationale**: relógios de celulares podem estar errados. O atraso da rede fica dentro do limite de 1 segundo.
+- **Alternatives considered**: o horário de término dependeria do relógio de cada aparelho. Publicar a cada segundo gastaria
+  a cota sem necessidade.
+
+## 7. Anfitrião ausente
+
+- **Decision**: presença no canal `estado`, somada ao limite de 3 segundos sem resposta para cada pedido.
+- **Rationale**: uma queda abrupta leva [ao menos 15 segundos](https://ably.com/docs/presence-occupancy/presence) para
+  aparecer na presença; o limite de resposta cobre esse intervalo.
+- **Alternatives considered**: um sinal periódico do anfitrião custaria mensagens o tempo todo.
+
+## 8. Código da sala
+
+- **Decision**: 4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, gerados com `crypto.getRandomValues`; letras minúsculas
+  no endereço são aceitas.
+- **Rationale**: é curto para digitar no celular, sem I, L, O, 0 e 1, que se confundem. São mais de 900 mil combinações,
+  suficientes para uma festa.
+- **Alternatives considered**: um identificador longo é impraticável de digitar.
+
+## 9. Limite conhecido de segurança
+
+Todos os tokens têm a mesma permissão e quem pede escolhe o `clientId`, como o dono definiu. Um convidado mal-intencionado
+poderia publicar no canal `estado` ou gastar a cota. O anfitrião valida tudo o que recebe, e as telas ignoram mensagens
+malformadas, mas isso não impede uma falsificação deliberada. Para uso público, o servidor precisaria emitir permissões
+diferentes por papel e provar quem é o anfitrião.

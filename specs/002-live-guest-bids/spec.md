@@ -1,10 +1,10 @@
 # Feature Specification: Leilão de Natal v2, com lances pelo celular
 
-**Feature Branch**: `002-live-guest-bids` (ainda não criada)
+**Feature Branch**: `002-live-guest-bids`
 
 **Created**: 2026-12-24
 
-**Status**: Draft, para implementação futura
+**Status**: Draft, com plano em [plan.md](./plan.md); implementação futura
 
 **Input**: pedido do dono: criar em `/v2` uma segunda versão do leilão, em que os convidados dão lances em tempo real
 pelo celular, usando o Ably (plano gratuito) como canal de mensagens. A versão atual não pode mudar.
@@ -131,6 +131,7 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - **Toque duplo ou mensagem repetida**: o mesmo toque nunca conta duas vezes.
 - **Relógio errado no celular**: a contagem mostrada não depende de o relógio do celular estar certo.
 - **Anfitrião em segundo plano ou suspenso**: o tempo real decorrido conta, como na v1.
+- **Anfitrião sem rede**: a contagem pausa sozinha, para o item não ser arrematado enquanto ninguém consegue dar lances.
 - **Sala inexistente ou sem anfitrião**: o celular avisa que aguarda o anfitrião; não mostra um leilão vazio.
 - **Dois anfitriões na mesma sala**: a segunda aba avisa que a sala já está sendo conduzida e não assume o controle.
 - **Dois convidados com o mesmo nome**: são pessoas diferentes para o sistema.
@@ -260,5 +261,5 @@ Escolhas feitas ao escrever a spec, por não constarem do pedido:
 
 1. Confirme que a 001 foi concluída e está na `main`.
 2. Peça ao dono a aprovação da emenda à constituição.
-3. Crie a branch `002-live-guest-bids` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
-4. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-plan` e `/kit:speckit-tasks`.
+3. Atualize a branch `002-live-guest-bids` com a `main` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
+4. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-tasks`.
