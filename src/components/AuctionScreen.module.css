@@ -79,6 +79,7 @@
 }
 
 .bidButton {
+  container-type: inline-size;
   min-width: 0;
   min-height: 88px;
   padding: 0 8px;
@@ -89,7 +90,18 @@
   color: var(--color-white);
   font-size: 30px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+}
+
+.bidButtonText {
+  /* As in .bidValue: longer numbers get a smaller font, to fit the button. */
+  display: block;
+  font-size: min(1em, calc(150cqi / var(--chars)));
+  line-height: 1.1;
+}
+
+/* A number broken in two lines can be misread; only "+ R$" may go on the line above. */
+.bidButtonAmount {
+  white-space: nowrap;
 }
 
 .controls {

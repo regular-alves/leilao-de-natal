@@ -54,17 +54,22 @@ export function AuctionScreen({ state, onRename, onBid, onToggleTimer, onUndo, o
           <div className={styles.caption}>{auction.itemName || "Informe o nome do item acima"}</div>
         </div>
         <div className={styles.bidButtons} role="group" aria-label="Aumentar o lance">
-          {settings.bidValues.map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={styles.bidButton}
-              disabled={ended}
-              onClick={() => onBid(value)}
-            >
-              + {formatBRL(value)}
-            </button>
-          ))}
+          {settings.bidValues.map((value) => {
+            const [symbol, amount] = formatBRL(value).split(" ");
+            return (
+              <button
+                key={value}
+                type="button"
+                className={styles.bidButton}
+                disabled={ended}
+                onClick={() => onBid(value)}
+              >
+                <span className={styles.bidButtonText} style={{ "--chars": amount.length } as CSSProperties}>
+                  + {symbol} <span className={styles.bidButtonAmount}>{amount}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
