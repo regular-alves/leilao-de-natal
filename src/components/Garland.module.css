@@ -1,0 +1,48 @@
+.garland {
+  display: flex;
+  height: 80px;
+  overflow: hidden;
+}
+
+.piece {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.light {
+  animation: blink 1.8s ease-in-out infinite;
+}
+
+.delay0 {
+  animation-delay: 0s;
+}
+
+.delay1 {
+  animation-delay: -0.6s;
+}
+
+.delay2 {
+  animation-delay: -1.2s;
+}
+
+@keyframes blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  55%,
+  90% {
+    opacity: 0.25;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light {
+    animation: none;
+  }
+}

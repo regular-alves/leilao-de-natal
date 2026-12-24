@@ -1,0 +1,234 @@
+.bidding {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.itemField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.itemInput {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-panel);
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+/* The browser's default grey is too faint on the panel; Firefox also dims it. */
+.itemInput::placeholder {
+  color: var(--color-border);
+  opacity: 1;
+}
+
+.bidCard {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 280px;
+  padding: 32px;
+  border-radius: 24px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.bidLabel {
+  color: var(--color-red-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.bidValue {
+  /* --chars is the length of the text: longer values get a smaller font, to fit the card. */
+  font-size: min(clamp(64px, 11vw, 160px), calc(150cqi / var(--chars)));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.caption {
+  max-width: 100%;
+  color: var(--color-ink-muted);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.bidButtons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+}
+
+.bidButton {
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 88px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 5px solid var(--color-red-dark);
+  border-radius: 18px;
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.bidButtonText {
+  /* As in .bidValue: longer numbers get a smaller font, to fit the button. */
+  display: block;
+  font-size: min(1em, calc(150cqi / var(--chars)));
+  line-height: 1.1;
+}
+
+/* A number broken in two lines can be misread; only "+ R$" may go on the line above. */
+.bidButtonAmount {
+  white-space: nowrap;
+}
+
+.controls {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Grows to fill the column, leaving room for the buttons below it. */
+.timerPanel {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 24px;
+  border-radius: 24px;
+  background: var(--color-panel);
+}
+
+.timeLabel {
+  color: var(--color-muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.clock {
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 96px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.clock[data-alert] {
+  color: var(--color-alert);
+}
+
+.track {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-background);
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-gold);
+}
+
+.mainButton {
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.secondaryButton {
+  min-height: 56px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-cream);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resetNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .bidding,
+  .controls {
+    gap: 12px;
+  }
+
+  .bidCard {
+    min-height: 220px;
+    padding: 24px 16px;
+  }
+}
+
+/* Short projection screens, such as 1280 × 720. */
+@media (max-height: 820px) {
+  .bidding {
+    gap: 16px;
+  }
+
+  .itemInput {
+    min-height: 52px;
+  }
+
+  .bidCard {
+    min-height: 240px;
+    padding: 20px 32px;
+  }
+
+  .bidButton {
+    min-height: 72px;
+  }
+
+  .timerPanel {
+    gap: 16px;
+    padding: 20px 24px;
+  }
+}
+
+@media (max-height: 820px) and (max-width: 600px) {
+  .bidCard {
+    padding: 20px 16px;
+  }
+}

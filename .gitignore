@@ -1,2 +1,10 @@
 .claude/qa.local.md
 tmp/
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+# Vercel: local link and environment files
+.vercel/
+.env*.local

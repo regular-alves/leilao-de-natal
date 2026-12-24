@@ -1,0 +1,95 @@
+:root {
+  --color-background: #0e2a22;
+  --color-panel: #16382e;
+  --color-cream: #f8f1e3;
+  --color-muted: #bfd3ca;
+  --color-placeholder: #86a499;
+  --color-border: #6f8f83;
+  --color-gold: #f2c86b;
+  --color-ink: #14231e;
+  --color-ink-muted: #4a5a54;
+  --color-red: #b3262e;
+  --color-red-dark: #7d141c;
+  --color-red-text: #9e1f28;
+  --color-alert: #ff7b83;
+  --color-white: #ffffff;
+  --font-display: var(--font-fraunces), serif;
+  --font-body: var(--font-inter), sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+  color: var(--color-cream);
+  font-family: var(--font-body);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+h1:focus-visible,
+h2:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 40px 20px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.app-header button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-cream);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Same breakpoint and side padding as .screen, to keep the title aligned with the content. */
+@media (max-width: 600px) {
+  .app-header {
+    padding-inline: 16px;
+  }
+}

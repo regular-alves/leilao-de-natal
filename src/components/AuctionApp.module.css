@@ -1,0 +1,22 @@
+.screen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 32px;
+  padding: 8px 40px 40px;
+}
+
+@media (max-width: 600px) {
+  .screen {
+    gap: 16px;
+    padding: 8px 16px 24px;
+  }
+}
+
+/* Short projection screens, such as 1280 × 720. */
+@media (max-height: 820px) {
+  .screen {
+    gap: 24px;
+    padding-bottom: 16px;
+  }
+}
