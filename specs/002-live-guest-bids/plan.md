@@ -79,6 +79,8 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
 - O celular também envia `sync` ao voltar a se conectar depois de uma queda e quando a página volta a ficar visível. Numa
   sessão retomada ou numa página congelada, o estado chega com atraso, e o término calculado a partir dele ficaria
   adiante do anfitrião (SC-004). A resposta, com versão maior, corrige o prazo.
+- Limite aceito: numa trava curta da rede que o SDK não percebe, com a página visível, um `state` atrasado adianta o
+  relógio do celular até a próxima publicação; só a exibição é afetada, porque o anfitrião decide o aceite e o fim.
 - Cada tela mostra o estado da própria conexão. O celular bloqueia os lances sem conexão, sem anfitrião presente ou sem
   estado recebido, e nunca enfileira pedidos.
 - Se o anfitrião perde a conexão com a contagem rodando, ela pausa.
