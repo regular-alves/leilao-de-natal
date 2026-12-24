@@ -144,7 +144,42 @@ describe.each([
       authParams: { clientId },
       clientId,
       queueMessages: false,
+      closeOnUnload: false,
     });
+  });
+
+  it("stays connected when leaving the page can still be cancelled", () => {
+    const { client } = connect(clientId);
+
+    window.dispatchEvent(new Event("beforeunload"));
+
+    expect(client.close).not.toHaveBeenCalled();
+  });
+
+  it("closes the client when the page is left", () => {
+    const { client, events } = connect(clientId);
+
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+
+    expect(client.close).toHaveBeenCalledTimes(1);
+    expect(events.onStatus).not.toHaveBeenCalled();
+  });
+
+  it("stays open when the page is only kept aside by the browser", () => {
+    const { client } = connect(clientId);
+
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+
+    expect(client.close).not.toHaveBeenCalled();
+  });
+
+  it("stops watching the page after closing", () => {
+    const { client, channel } = connect(clientId);
+
+    channel.close();
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+
+    expect(client.close).toHaveBeenCalledTimes(1);
   });
 
   it("uses the two channels of the room", () => {

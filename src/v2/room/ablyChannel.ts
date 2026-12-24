@@ -47,9 +47,23 @@ function open(room: string, clientId: string, onStatus: (status: ConnectionStatu
     clientId,
     // A bid made without connection is discarded, never sent later.
     queueMessages: false,
+    // The SDK would close already on "beforeunload", for good even if the user stays on the page.
+    closeOnUnload: false,
   });
   let closed = false;
   const statusOf = statusReader();
+
+  function close() {
+    closed = true;
+    window.removeEventListener("pagehide", leave);
+    client.close();
+  }
+
+  // Closing leaves the presence at once. A page kept by the browser may still be shown again.
+  function leave(event: PageTransitionEvent) {
+    if (!event.persisted) close();
+  }
+  window.addEventListener("pagehide", leave);
 
   client.connection.on((change) => {
     const status = statusOf(change);
@@ -66,10 +80,7 @@ function open(room: string, clientId: string, onStatus: (status: ConnectionStatu
     },
     isConnected: () => !closed && client.connection.state === "connected",
     isClosed: () => closed,
-    close() {
-      closed = true;
-      client.close();
-    },
+    close,
   };
 }
 
