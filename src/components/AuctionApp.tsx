@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
 import { auctionReducer, createInitialState } from "../auction/auction";
 import { loadSettings, saveSettings } from "../settings/storage";
 import styles from "./AuctionApp.module.css";
@@ -75,7 +74,8 @@ function Auction() {
   }
 
   function openAuction() {
-    flushSync(() => setScreen("auction"));
+    setScreen("auction");
+    // The title is in the header, which stays mounted on both screens.
     titleRef.current?.focus();
   }
 
