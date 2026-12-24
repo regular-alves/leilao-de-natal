@@ -78,6 +78,7 @@ type BidValuesProps = {
 function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
   const titleId = useId();
   const lastValueNoteId = useId();
+  const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<BidValueError | null>(null);
@@ -142,13 +143,15 @@ function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
             inputMode="numeric"
             autoComplete="off"
             placeholder="Ex.: 200"
+            aria-invalid={error !== null}
+            aria-describedby={errorId}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
         </label>
         <button type="submit" className={styles.addButton}>Adicionar valor</button>
       </form>
-      <p role="alert" className={styles.error}>{error && BID_VALUE_MESSAGES[error]}</p>
+      <p id={errorId} role="alert" className={styles.error}>{error && BID_VALUE_MESSAGES[error]}</p>
     </section>
   );
 }
@@ -169,6 +172,7 @@ function TotalTime({ totalSeconds, ended, onChange, onRefuse }: TotalTimeProps) 
   // Null while nothing was typed: the fields then show the saved time.
   const [draft, setDraft] = useState<{ minutes: string; seconds: string } | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const errorId = useId();
   const shown = draft ?? {
     minutes: String(Math.floor(totalSeconds / 60)),
     seconds: String(totalSeconds % 60),
@@ -200,6 +204,7 @@ function TotalTime({ totalSeconds, ended, onChange, onRefuse }: TotalTimeProps) 
         inputMode="numeric"
         autoComplete="off"
         value={shown[name]}
+        aria-describedby={errorId}
         onChange={(event) => setDraft({ ...shown, [name]: event.target.value })}
         onKeyDown={handleKeyDown}
       />
@@ -220,7 +225,7 @@ function TotalTime({ totalSeconds, ended, onChange, onRefuse }: TotalTimeProps) 
         {field("minutes", "Minutos")}
         {field("seconds", "Segundos")}
       </div>
-      <p role="alert" className={styles.error}>{invalid && INVALID_TIME_MESSAGE}</p>
+      <p id={errorId} role="alert" className={styles.error}>{invalid && INVALID_TIME_MESSAGE}</p>
     </section>
   );
 }

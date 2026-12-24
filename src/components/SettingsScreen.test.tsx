@@ -92,6 +92,21 @@ describe("US3 - bid values", () => {
     expect(newValue()).toHaveValue(text);
   });
 
+  it("ties the field to its message and marks the refused value", () => {
+    openSettings();
+    expect(newValue()).not.toHaveAttribute("aria-invalid", "true");
+
+    add("0");
+
+    expect(newValue()).toHaveAttribute("aria-invalid", "true");
+    expect(newValue()).toHaveAccessibleDescription("O valor precisa ser maior que zero.");
+
+    add("15");
+
+    expect(newValue()).not.toHaveAttribute("aria-invalid", "true");
+    expect(newValue()).toHaveAccessibleDescription("");
+  });
+
   it("removes the message on the next valid value", () => {
     openSettings();
     add("0");
@@ -307,6 +322,15 @@ describe("US3 - total time", () => {
     expect(minutes()).toHaveValue("2");
     expect(seconds()).toHaveValue("30");
     expect(saved()?.totalSeconds).toBe(150);
+  });
+
+  it("ties both time fields to the message", () => {
+    openSettings();
+
+    setTime("0", "0");
+
+    expect(minutes()).toHaveAccessibleDescription(INVALID_TIME);
+    expect(seconds()).toHaveAccessibleDescription(INVALID_TIME);
   });
 
   it("keeps the message until the next valid time", () => {
