@@ -40,7 +40,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 **⚠️ CRITICAL**: nenhuma história começa antes do fim desta fase
 
-- [ ] T003 [P] TDD em `src/v2/rules/roomCode.test.ts` e `src/v2/rules/roomCode.ts`: gerar, normalizar e validar o código, "4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`; convertido para maiúsculas antes de validar", com `crypto.getRandomValues`
+- [X] T003 [P] TDD em `src/v2/rules/roomCode.test.ts` e `src/v2/rules/roomCode.ts`: gerar, normalizar e validar o código, "4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`; convertido para maiúsculas antes de validar", com `crypto.getRandomValues`
 - [ ] T004 [P] TDD em `src/v2/rules/messages.test.ts` e `src/v2/rules/messages.ts`: tipos `RoomState`, `BidRequest` e `Sync`, e validação de conteúdo desconhecido conforme `contracts/messages.md`, que devolve a mensagem ou nada. `requestId`: "Texto de 1 a 64 caracteres"; `turn`: "Inteiro maior ou igual a zero"; `name`: "De 1 a 20 caracteres depois de tirar os espaços das pontas"
 - [ ] T005 [P] TDD em `src/app/api/v2/ably-token/route.test.ts` e `src/app/api/v2/ably-token/route.ts`: `GET` conforme `contracts/token-route.md`. `clientId`: "de 1 a 64 caracteres entre letras, algarismos, `-` e `_`", o que recusa `*`. Cobrir 200, 400, 500 sem chave e com chave malformada, `Cache-Control: no-store` em todas, a permissão exata em `leilao:*` e a ausência do segredo nas respostas. Usar chave falsa e ambiente `node` no teste
 - [ ] T006 [P] TDD em `src/v2/storage.test.ts` e `src/v2/storage.ts`: `leilao-v2:guest-id` (`guest-` e UUID) e `leilao-v2:guest-name` no `localStorage`; `leilao-v2:host-id` (`host-` e UUID) no `sessionStorage`. Conteúdo ausente ou inválido é refeito, e erro de acesso não interrompe a página
