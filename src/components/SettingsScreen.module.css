@@ -1,0 +1,180 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 24px 40px;
+}
+
+.title {
+  margin: 0;
+  font-size: 40px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px;
+  border-radius: 24px;
+  background: var(--color-panel);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heading h3 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.heading p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 20px;
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-red-text);
+}
+
+/* The gold outline of the rest of the app is too faint on the cream chip. */
+.remove:focus-visible {
+  outline-color: var(--color-red-text);
+  outline-offset: 0;
+}
+
+/* Space kept for a message, so that showing it does not move the controls. */
+.note,
+.error {
+  min-height: 1.5em;
+  margin: -8px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.note {
+  color: var(--color-muted);
+}
+
+.error {
+  color: var(--color-alert);
+  font-weight: 600;
+}
+
+.addForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.newValue {
+  flex: 1 1 200px;
+}
+
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+  color: var(--color-cream);
+  font-size: 18px;
+}
+
+/* The browser's default grey is too faint on the background; Firefox also dims it. */
+.input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.addButton {
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.timeFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.timeField {
+  flex: 1 1 160px;
+}
+
+.timeInput {
+  min-height: 64px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Same side padding as the header and the auction screen. */
+@media (max-width: 600px) {
+  .screen {
+    gap: 16px;
+    padding: 8px 16px 24px;
+  }
+
+  .title {
+    font-size: 32px;
+  }
+
+  .panel {
+    padding: 20px 16px;
+  }
+
+  /* The longer messages take two lines. */
+  .error {
+    min-height: 3em;
+  }
+}

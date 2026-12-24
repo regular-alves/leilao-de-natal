@@ -16,6 +16,7 @@ import {
   parseTotalSeconds,
   type Settings,
 } from "../settings/settings";
+import styles from "./SettingsScreen.module.css";
 
 const BID_VALUE_MESSAGES: Record<BidValueError, string> = {
   notInteger: "Digite um número inteiro, só com algarismos.",
@@ -47,8 +48,8 @@ export function SettingsScreen({
   useEffect(() => titleRef.current?.focus(), []);
 
   return (
-    <main>
-      <h2 ref={titleRef} tabIndex={-1}>
+    <main className={styles.screen}>
+      <h2 ref={titleRef} className={styles.title} tabIndex={-1}>
         Configurações
       </h2>
       <BidValues
@@ -94,17 +95,18 @@ function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
   }
 
   return (
-    <section>
-      <div>
+    <section className={styles.panel}>
+      <div className={styles.heading}>
         <h3 id={titleId}>Valores de lance</h3>
         <p>Cada valor vira um botão na tela do leilão.</p>
       </div>
-      <ul aria-labelledby={titleId}>
+      <ul className={styles.values} aria-labelledby={titleId}>
         {bidValues.map((value) => (
-          <li key={value}>
+          <li key={value} className={styles.value}>
             {formatBRL(value)}
             <button
               type="button"
+              className={styles.remove}
               aria-label={`Remover ${formatBRL(value)}`}
               aria-describedby={onlyOne ? lastValueNoteId : undefined}
               disabled={onlyOne}
@@ -122,13 +124,14 @@ function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
           </li>
         ))}
       </ul>
-      <p id={lastValueNoteId}>{onlyOne && "Mantenha pelo menos um valor."}</p>
-      <form onSubmit={add}>
-        <label>
+      <p id={lastValueNoteId} className={styles.note}>{onlyOne && "Mantenha pelo menos um valor."}</p>
+      <form className={styles.addForm} onSubmit={add}>
+        <label className={`${styles.field} ${styles.newValue}`}>
           Novo valor (R$)
           <input
             ref={inputRef}
             type="text"
+            className={styles.input}
             inputMode="numeric"
             autoComplete="off"
             placeholder="Ex.: 200"
@@ -136,9 +139,9 @@ function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
             onChange={(event) => setText(event.target.value)}
           />
         </label>
-        <button type="submit">Adicionar valor</button>
+        <button type="submit" className={styles.addButton}>Adicionar valor</button>
       </form>
-      <p role="alert">{error && BID_VALUE_MESSAGES[error]}</p>
+      <p role="alert" className={styles.error}>{error && BID_VALUE_MESSAGES[error]}</p>
     </section>
   );
 }
@@ -180,10 +183,11 @@ function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
   }
 
   const field = (name: "minutes" | "seconds", label: string) => (
-    <label onMouseDown={keepFocus}>
+    <label className={`${styles.field} ${styles.timeField}`} onMouseDown={keepFocus}>
       {label}
       <input
         type="text"
+        className={`${styles.input} ${styles.timeInput}`}
         inputMode="numeric"
         autoComplete="off"
         value={shown[name]}
@@ -194,8 +198,8 @@ function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
   );
 
   return (
-    <section>
-      <div>
+    <section className={styles.panel}>
+      <div className={styles.heading}>
         <h3>Tempo do temporizador</h3>
         <p>
           {ended
@@ -203,11 +207,11 @@ function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
             : "Mudar o tempo reinicia a contagem."}
         </p>
       </div>
-      <div onBlur={handleBlur}>
+      <div className={styles.timeFields} onBlur={handleBlur}>
         {field("minutes", "Minutos")}
         {field("seconds", "Segundos")}
       </div>
-      <p role="alert">{invalid && INVALID_TIME_MESSAGE}</p>
+      <p role="alert" className={styles.error}>{invalid && INVALID_TIME_MESSAGE}</p>
     </section>
   );
 }

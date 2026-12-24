@@ -89,7 +89,7 @@ configuração e estilo visual dispensam teste.
 - [X] T019 [US3] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: alternar telas pelo botão do cabeçalho, com `pause` ao abrir Configurações e foco no título da tela aberta; detectar a hidratação com `useSyncExternalStore`, montar o leilão com as configurações lidas e gravar cada mudança. Testar que item, lance e tempo sobrevivem à ida e volta, que a contagem só segue por ação do operador e que remontar mantém as configurações, mas não o leilão (depende de T017 e T018)
 - [X] T020 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: seção "Valores de lance", com adicionar (botão e Enter), remover, foco no campo após remover, último valor protegido com aviso e as mensagens de erro de `contracts/ui.md` em `role="alert"`
 - [X] T021 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: campos "Minutos" e "Segundos", aplicados ao sair do par ou com Enter, nunca ao passar de um para o outro; tempo inválido volta ao último válido com a mensagem; texto próprio com o leilão encerrado. Testar os cenários 5, 6 e 8 da US3 pela tela
-- [ ] T022 [US3] Criar `src/components/SettingsScreen.module.css` conforme a tela Configurações de `docs/design/Main.dc.html`, com espaço reservado para as mensagens e adaptação a telas estreitas
+- [X] T022 [US3] Criar `src/components/SettingsScreen.module.css` conforme a tela Configurações de `docs/design/Main.dc.html`, com espaço reservado para as mensagens e adaptação a telas estreitas
 
 **Checkpoint**: os ajustes mudam o leilão e continuam depois de recarregar
 
