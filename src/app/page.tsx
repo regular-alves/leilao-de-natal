@@ -1,3 +1,4 @@
+import { AuctionApp } from "../components/AuctionApp";
 import { Garland } from "../components/Garland";
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
       <header className="app-header">
         <h1>Leilão de Natal</h1>
       </header>
+      <AuctionApp />
     </>
   );
 }
