@@ -1,9 +1,13 @@
 # Leilão de Natal
 
-Site para uma pessoa conduzir um leilão ao vivo em um único aparelho, projetando a tela para o público. A tela mostra o
-item, o lance atual e o tempo restante.
+Site para conduzir um leilão ao vivo, projetando a tela para o público. A tela mostra o item, o lance atual e o tempo
+restante. Há duas versões:
 
-## Como usar no evento
+- **Um aparelho só** (endereço `/`): uma pessoa registra todos os lances.
+- **Lances pelo celular** (endereço `/v2`): cada convidado dá os próprios lances. Precisa de internet e de uma chave do
+  Ably.
+
+## Como usar no evento, com um aparelho só
 
 Prefira um computador. O site também abre em celulares e tablets, mas neles o pedido de confirmação antes de recarregar
 ou fechar a página (veja **Atenção**, abaixo) pode não aparecer.
@@ -31,7 +35,67 @@ Durante o leilão:
 Atenção: o item, os lances e o tempo restante **não são salvos**. Recarregar ou fechar a página começa um leilão novo.
 Com um lance registrado, o navegador pede confirmação antes de recarregar ou fechar.
 
-Depois de aberta, a página funciona sem internet. Abra-a antes do evento e não a recarregue sem conexão.
+Depois de aberta, a página `/` funciona sem internet. Abra-a antes do evento e não a recarregue sem conexão. A versão
+com celulares não funciona sem internet.
+
+## Como usar no evento, com lances pelo celular
+
+Antes da festa, configure a [chave do Ably](#chave-do-ably) e teste com um celular.
+
+1. No computador ligado à TV, abra `/v2` e toque em **Criar leilão**. A tela mostra o código da sala, o endereço, o QR
+   code e o número de convidados.
+2. Os convidados apontam a câmera para o QR code, ou digitam o endereço no navegador. Depois informam o nome e tocam em
+   **Entrar no leilão**.
+3. Escreva o nome do item e toque em **Iniciar leilão**. Os lances são dados nos celulares, e só depois de iniciar.
+4. No fim, a tela mostra quem arrematou. Anote, porque o site não guarda o histórico.
+5. Toque em **Resetar leilão** para o próximo item. A sala e os convidados continuam.
+
+**Pausar**, **Desfazer**, **Resetar leilão** e **Configurações** funcionam como na versão de um aparelho. A tela do
+anfitrião não tem botões de lance. Os valores e o tempo de `/v2` são guardados à parte dos de `/`.
+
+Conduza a sala em uma aba só. O item e os lances ficam apenas nessa aba: se ela for recarregada ou fechada, o leilão
+começa de novo.
+
+### Se a internet cair
+
+- **No computador do anfitrião**: a contagem pausa e aparece "Sem conexão. A contagem foi pausada.". Quando a conexão
+  voltar, toque em **Continuar**: a contagem não volta sozinha. Não recarregue a página.
+- **Em um celular**: aparece "Reconectando…" e os lances ficam bloqueados. Um lance feito na queda não é reenviado. Ao
+  voltar, o celular mostra a situação atual.
+- **Sem previsão de volta**: continue em `/`, registrando os lances à mão. Para isso, deixe `/` aberta em outra aba antes
+  do evento. O lance atual não passa de uma versão para a outra: anote-o.
+
+## Chave do Ably
+
+Os celulares se comunicam pelo [Ably](https://ably.com). Só `/v2` usa a chave.
+
+1. Crie uma conta gratuita no Ably e um app.
+2. No app, em **API Keys**, use uma chave com as permissões publish, subscribe e presence.
+3. Copie a chave inteira, no formato `appId.keyId:keySecret`.
+
+No seu computador, faça uma cópia do arquivo `.env.example`, troque o final `.example` do nome por `.local` e coloque a
+chave na linha `ABLY_API_KEY`. O git ignora essa cópia.
+
+Na Vercel:
+
+- Cadastre `ABLY_API_KEY` em **Settings → Environment Variables** do projeto.
+- A Vercel separa as variáveis por ambiente: Production e Preview. Marque o ambiente que você vai usar.
+- Faça um novo deploy depois de cadastrar a chave. Um deploy antigo não a recebe.
+- Para os convidados, prefira o endereço de produção. Uma prévia pode pedir login da Vercel.
+
+Nunca envie a chave ao git nem a mostre a outras pessoas.
+
+### Plano gratuito do Ably
+
+Por mês, ele permite 500 usuários ativos e 6 milhões de mensagens, além de 500 conexões e 500 canais ao mesmo tempo.
+Acima disso, a conta fica restrita, sem cobrança. Uma festa com 30 convidados usa 31 usuários ativos e 31 conexões, e
+fica longe dos limites. Cada aba nova do anfitrião, ou janela anônima de teste, conta como mais um usuário.
+
+### Limite de segurança
+
+A versão com celulares foi feita para uma festa entre pessoas conhecidas. Todos os aparelhos recebem a mesma permissão.
+Um convidado mal-intencionado poderia falsificar mensagens da sala ou gastar a cota. As telas ignoram mensagens
+malformadas, mas isso não impede uma falsificação de propósito. Não divulgue o endereço da sala em público.
 
 ## Como desenvolver
 
@@ -44,8 +108,10 @@ npm test
 npm run lint
 ```
 
-A especificação está em [`specs/001-live-auction/`](specs/001-live-auction/spec.md) e a referência visual, em
-`docs/design/`.
+Os testes não usam a chave nem a rede.
+
+As especificações estão em [`specs/001-live-auction/`](specs/001-live-auction/spec.md) e
+[`specs/002-live-guest-bids/`](specs/002-live-guest-bids/spec.md), e a referência visual, em `docs/design/`.
 
 ## Como gerar o site
 
@@ -57,3 +123,7 @@ npm start       # http://localhost:3000
 O build precisa de internet para baixar as fontes. A hospedagem prevista é a Vercel, na raiz do domínio.
 
 Para conferir o resultado no computador, use `npm start` depois do build.
+
+Para testar com celulares na rede local, use `npm run build` e `npm start`, não `npm run dev`. Abra no computador o
+endereço **Network** que o servidor mostra, e não `localhost`: assim o QR code leva ao lugar certo. No WSL, a rede local
+pode não alcançar o servidor. Nesse caso, use a Vercel.
