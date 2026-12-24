@@ -6,8 +6,10 @@
 2. Copie a linha de `.env.example` para `.env.local` e coloque a chave real. Não a envie ao git.
 3. Rode `npm ci` e `npm run dev`.
 
-Para usar celulares, abra o endereço "Network" que o servidor mostra. No WSL, a rede local pode não alcançar o servidor;
-nesse caso, use uma prévia da Vercel, com `ABLY_API_KEY` cadastrada nas variáveis de ambiente do projeto.
+Para usar celulares na rede local, rode `npm run build` e `npm start`, e abra o endereço "Network" que o servidor mostra,
+inclusive na tela do anfitrião, para que o endereço dos convidados saia certo. Não use `npm run dev` para isso: o Next 16
+bloqueia a origem de rede, e a página não funciona no celular. No WSL, a rede local pode não alcançar o servidor; nesse
+caso, use uma prévia da Vercel, com `ABLY_API_KEY` cadastrada nas variáveis de ambiente do projeto.
 
 ## Verificações automáticas
 
