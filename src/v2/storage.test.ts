@@ -28,7 +28,6 @@ function denyAccess() {
 }
 
 beforeEach(async () => {
-  localStorage.clear();
   sessionStorage.clear();
   storage = await reload();
 });

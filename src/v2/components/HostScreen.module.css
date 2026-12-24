@@ -33,8 +33,8 @@
 }
 
 /*
- * Beside the title even with the long address of a preview, which then takes two lines: a line of
- * its own would push the controls below 720 px.
+ * Beside the title even with the long address of a preview, which then takes a few lines: a line
+ * of its own would push the controls below 720 px.
  */
 @media (min-width: 1280px) {
   .room {

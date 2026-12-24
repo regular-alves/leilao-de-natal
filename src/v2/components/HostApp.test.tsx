@@ -748,7 +748,6 @@ describe("settings", () => {
   });
 
   it("keeps the settings after a reload, apart from those of v1", () => {
-    localStorage.clear();
     const view = open();
     openSettings();
     addValue("15");
@@ -761,7 +760,6 @@ describe("settings", () => {
     expect(clock()).toHaveTextContent("02:00");
     expect(guest.last()).toMatchObject({ totalSeconds: 120, bidValues: [5, 10, 15, 20, 50] });
     expect(localStorage.getItem("leilao-de-natal:settings")).toBeNull();
-    localStorage.clear();
   });
 
   it("stays open on the click that refuses the time, and leaves on the next one", () => {
