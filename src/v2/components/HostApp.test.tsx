@@ -252,6 +252,12 @@ describe("controls", () => {
 
   it("pauses and resumes, publishing at once", () => {
     const guest = dispute();
+    const published = guest.states.length;
+
+    // One right after the other: neither waits for the 300 ms of the grouped publications.
+    click("Pausar");
+    click("Continuar");
+    expect(guest.states.slice(published).map((state) => state.timer.status)).toEqual(["paused", "running"]);
 
     click("Pausar");
 
