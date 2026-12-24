@@ -321,6 +321,70 @@ describe("US3 - total time", () => {
     expect(screen.queryByText(INVALID_TIME)).not.toBeInTheDocument();
   });
 
+  /** A mouse or touch press: the focus leaves the pair before the click arrives. */
+  function press(name: string) {
+    const button = screen.getByRole("button", { name });
+    fireEvent.pointerDown(button);
+    focus(button);
+    fireEvent.click(button, { detail: 1 });
+  }
+
+  const settingsTitle = () => screen.queryByRole("heading", { name: "Configurações" });
+
+  function typeTime(min: string, sec: string) {
+    focus(minutes());
+    type(minutes(), min);
+    focus(seconds());
+    type(seconds(), sec);
+  }
+
+  it("6. stays on the settings when the press that leaves the screen refuses the time", () => {
+    openSettings();
+    typeTime("1", "90");
+
+    press("Voltar ao leilão");
+
+    expect(settingsTitle()).toBeInTheDocument();
+    expect(screen.getByText(INVALID_TIME)).toBeInTheDocument();
+    expect(seconds()).toHaveValue("0");
+
+    press("Voltar ao leilão");
+
+    expect(settingsTitle()).not.toBeInTheDocument();
+    expect(clock()).toHaveTextContent("01:00");
+  });
+
+  it("leaves on the first press when the time is valid", () => {
+    openSettings();
+    typeTime("1", "30");
+
+    press("Voltar ao leilão");
+
+    expect(settingsTitle()).not.toBeInTheDocument();
+    expect(clock()).toHaveTextContent("01:30");
+  });
+
+  it("leaves on the first press when the message was already shown", () => {
+    openSettings();
+    setTime("1", "90");
+
+    press("Voltar ao leilão");
+
+    expect(settingsTitle()).not.toBeInTheDocument();
+  });
+
+  it("leaves by keyboard when the message was shown on the way to the button", () => {
+    openSettings();
+    typeTime("1", "90");
+    focus(screen.getByRole("button", { name: "Voltar ao leilão" }));
+    expect(screen.getByText(INVALID_TIME)).toBeInTheDocument();
+
+    // A click made by Enter or Space has no pointer press and no click count.
+    click("Voltar ao leilão");
+
+    expect(settingsTitle()).not.toBeInTheDocument();
+  });
+
   it("does not let a click on the other label take the focus out of the pair", () => {
     openSettings();
 

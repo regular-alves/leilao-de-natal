@@ -51,7 +51,8 @@ para os botões não mudarem de lugar durante um toque.
 | Valor repetido | "Esse valor já está na lista." |
 | Tempo inválido | "Informe um tempo de 1 segundo a 99 minutos e 59 segundos." |
 
-Um valor recusado continua no campo, para correção. Um tempo recusado volta ao último válido, junto com a mensagem.
+Um valor recusado continua no campo, para correção. Um tempo recusado volta ao último válido, junto com a mensagem. Se for o próprio acionamento de "Voltar ao leilão"
+que faz o tempo ser recusado, a tela Configurações continua aberta, com a mensagem, e o acionamento seguinte sai.
 
 ## Sair da página
 

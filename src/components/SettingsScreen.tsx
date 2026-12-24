@@ -33,6 +33,7 @@ type Props = {
   onAddBidValue: (value: number) => void;
   onRemoveBidValue: (value: number) => void;
   onSetTotal: (seconds: number) => void;
+  onRefuseTotal: () => void;
 };
 
 export function SettingsScreen({
@@ -41,6 +42,7 @@ export function SettingsScreen({
   onAddBidValue,
   onRemoveBidValue,
   onSetTotal,
+  onRefuseTotal,
 }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -57,7 +59,12 @@ export function SettingsScreen({
         onAdd={onAddBidValue}
         onRemove={onRemoveBidValue}
       />
-      <TotalTime totalSeconds={settings.totalSeconds} ended={ended} onChange={onSetTotal} />
+      <TotalTime
+        totalSeconds={settings.totalSeconds}
+        ended={ended}
+        onChange={onSetTotal}
+        onRefuse={onRefuseTotal}
+      />
     </main>
   );
 }
@@ -150,6 +157,7 @@ type TotalTimeProps = {
   totalSeconds: number;
   ended: boolean;
   onChange: (seconds: number) => void;
+  onRefuse: () => void;
 };
 
 /** Keeps the focus in the field when the operator presses a label, so the pair is not left. */
@@ -157,7 +165,7 @@ function keepFocus(event: MouseEvent<HTMLLabelElement>) {
   if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
 }
 
-function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
+function TotalTime({ totalSeconds, ended, onChange, onRefuse }: TotalTimeProps) {
   // Null while nothing was typed: the fields then show the saved time.
   const [draft, setDraft] = useState<{ minutes: string; seconds: string } | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -170,6 +178,7 @@ function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
     if (!draft) return;
     const parsed = parseTotalSeconds(draft.minutes, draft.seconds);
     if (parsed.ok) onChange(parsed.value);
+    else onRefuse();
     setInvalid(!parsed.ok);
     setDraft(null);
   }

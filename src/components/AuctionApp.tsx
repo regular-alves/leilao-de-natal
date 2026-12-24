@@ -45,6 +45,8 @@ function Auction() {
   const [state, dispatch] = useReducer(auctionReducer, loaded, createInitialState);
   const [screen, setScreen] = useState<"auction" | "settings">("auction");
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // Set when a time is refused; a press on the header button starts it over.
+  const timeRefusedRef = useRef(false);
   const running = state.auction.timer.status === "running";
 
   const tick = useCallback(() => dispatch({ type: "tick", now: Date.now() }), []);
@@ -77,10 +79,22 @@ function Auction() {
     titleRef.current?.focus();
   }
 
+  // Pressing "Voltar ao leilão" leaves the time fields, which may refuse what was typed. That
+  // click stays on the settings, so that the message is seen. A keyboard click has no click count
+  // and comes after the message was shown.
+  function handleHeaderClick(event: React.MouseEvent) {
+    if (screen === "auction") openSettings();
+    else if (event.detail === 0 || !timeRefusedRef.current) openAuction();
+  }
+
   return (
     <>
       <Header titleRef={titleRef}>
-        <button type="button" onClick={screen === "auction" ? openSettings : openAuction}>
+        <button
+          type="button"
+          onPointerDown={() => (timeRefusedRef.current = false)}
+          onClick={handleHeaderClick}
+        >
           {screen === "auction" ? "Configurações" : "Voltar ao leilão"}
         </button>
       </Header>
@@ -106,6 +120,7 @@ function Auction() {
             dispatch({ type: "removeBidValue", value, now: Date.now() })
           }
           onSetTotal={(seconds) => dispatch({ type: "setTotal", seconds, now: Date.now() })}
+          onRefuseTotal={() => (timeRefusedRef.current = true)}
         />
       )}
     </>
