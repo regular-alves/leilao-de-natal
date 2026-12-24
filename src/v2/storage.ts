@@ -14,17 +14,21 @@ type Area = () => Storage;
 const device: Area = () => localStorage;
 const tab: Area = () => sessionStorage;
 
+// What could not be saved is newer than what the storage still has.
 function read(area: Area, key: string): string | null {
+  const pending = unsaved.get(key);
+  if (pending !== undefined) return pending;
   try {
-    return area().getItem(key) ?? unsaved.get(key) ?? null;
+    return area().getItem(key);
   } catch {
-    return unsaved.get(key) ?? null;
+    return null;
   }
 }
 
 function write(area: Area, key: string, value: string): void {
   try {
     area().setItem(key, value);
+    unsaved.delete(key);
   } catch {
     unsaved.set(key, value);
   }

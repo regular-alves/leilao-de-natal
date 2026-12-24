@@ -339,6 +339,48 @@ describe("host", () => {
     expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  it("tries to enter again shortly, without waiting for another attach", async () => {
+    vi.useFakeTimers();
+    const { estado, events } = connectHost();
+    estado.presence.enter.mockRejectedValueOnce(new Error("rate limit"));
+
+    estado.emit("attached");
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(estado.presence.enter).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(estado.presence.enter).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not enter twice when an attach comes before the next try", async () => {
+    vi.useFakeTimers();
+    const { estado, events } = connectHost();
+    estado.presence.enter.mockRejectedValueOnce(new Error("rate limit"));
+
+    estado.emit("attached");
+    await vi.advanceTimersByTimeAsync(0);
+    estado.emit("attached");
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(estado.presence.enter).toHaveBeenCalledTimes(2);
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("stops trying to enter after closing", async () => {
+    vi.useFakeTimers();
+    const { channel, estado } = connectHost();
+    estado.presence.enter.mockRejectedValue(new Error("rate limit"));
+
+    estado.emit("attached");
+    await vi.advanceTimersByTimeAsync(0);
+    channel.close();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(estado.presence.enter).toHaveBeenCalledTimes(1);
+  });
+
   it("publishes the state only while connected", async () => {
     const { client, channel, estado } = await hosting();
 

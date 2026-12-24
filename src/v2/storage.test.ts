@@ -12,6 +12,13 @@ async function reload() {
   return import("./storage");
 }
 
+/** Like a full storage: it can be read, but nothing else fits. */
+function denyWriting() {
+  return vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+}
+
 function denyAccess() {
   const denied = () => {
     throw new DOMException("denied", "SecurityError");
@@ -65,6 +72,15 @@ describe.each([
     expect(load()).toBe(id);
   });
 
+  it("stays the same when an invalid content cannot be replaced", () => {
+    area().setItem(key, "x");
+    denyWriting();
+
+    const id = load();
+
+    expect(load()).toBe(id);
+  });
+
   it("is created on a page without HTTPS, where randomUUID does not exist", () => {
     vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
       throw new TypeError("crypto.randomUUID is not a function");
@@ -108,5 +124,26 @@ describe("guest name", () => {
     storage.saveGuestName("Ana");
 
     expect(storage.loadGuestName()).toBe("Ana");
+  });
+
+  it("is the new one until the reload when it cannot be saved", () => {
+    storage.saveGuestName("Ana");
+    denyWriting();
+
+    storage.saveGuestName("Beto");
+
+    expect(storage.loadGuestName()).toBe("Beto");
+  });
+
+  it("comes from the storage again once it can be saved", () => {
+    const full = denyWriting();
+    storage.saveGuestName("Ana");
+    full.mockRestore();
+
+    storage.saveGuestName("Beto");
+    // Another tab saves a newer one.
+    localStorage.setItem("leilao-v2:guest-name", "Caio");
+
+    expect(storage.loadGuestName()).toBe("Caio");
   });
 });
