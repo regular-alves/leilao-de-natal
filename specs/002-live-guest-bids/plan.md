@@ -14,7 +14,8 @@ continua em `/`, sem mudança. Decisões e motivos em [research.md](./research.m
 
 **Language/Version**: TypeScript 6.0 estrito, Node.js 24 (24.15 ou mais novo), como na v1
 
-**Primary Dependencies**: Next.js 16.5 (App Router), React 19.3 e `ably` 2.30, a única dependência nova
+**Primary Dependencies**: Next.js 16.5 (App Router), React 19.3 e o SDK do Ably, a única dependência nova:
+`@ably/pubsub-device` 3.4 no navegador e `@ably/pubsub-server` 3.4 na rota de token
 
 **Storage**: `localStorage`, com chaves `leilao-v2:`; `sessionStorage` para identificar a aba do anfitrião. Sem banco
 
@@ -40,7 +41,7 @@ continua em `/`, sem mudança. Decisões e motivos em [research.md](./research.m
 | II. Test-First | OK: regras puras e canal falso permitem testar sem rede |
 | III. Trustworthy Bids and Timer | OK: um só aparelho decide; tempo pelo relógio; regras sem React, DOM ou Ably |
 | IV. Faithful and Accessible Interface | OK: cores, fontes e festão da v1. Não há protótipo do celular; o contrato de interface o substitui |
-| V. Simplicity | OK: uma dependência, justificada em [research.md](./research.md#2-ably) |
+| V. Simplicity | OK: um SDK, em dois pacotes, justificado em [research.md](./research.md#2-ably) |
 | Technical Constraints | OK: `/` continua estática e sem depender da internet depois de aberta |
 
 A v2 contrariava a versão 1.1.0. O dono aprovou a emenda 2.0.0 em 2026-12-24; ela está nesta branch, na constituição e em
@@ -115,7 +116,7 @@ specs/002-live-guest-bids/
 ```text
 .env.example                       # ABLY_API_KEY
 next.config.ts                     # sem export estático
-package.json                       # ably e script start
+package.json                       # pacotes do Ably e script start
 src/
 ├── app/
 │   ├── api/v2/ably-token/route.ts # emite o TokenRequest
@@ -151,4 +152,4 @@ Pontos que exigiram a emenda 2.0.0 ou que acrescentam complexidade:
 | Serviço externo e vários aparelhos (I) | É o pedido: lances pelo celular em tempo real | Um só aparelho é a v1, que continua disponível |
 | Rota de servidor (I) | A chave do Ably não pode ir para o navegador | Chave em `NEXT_PUBLIC_` ficaria pública, e o dono a proibiu |
 | Fim do export estático | Rota de token e salas criadas em tempo de uso | Um projeto separado duplicaria o visual, e o dono pediu neste |
-| Dependência `ably` | Conexão, reconexão e presença prontas | A Vercel não mantém conexão entre aparelhos sem outro serviço, e o dono escolheu o Ably |
+| SDK do Ably (`@ably/pubsub-device` e `@ably/pubsub-server`) | Conexão, reconexão e presença prontas | A Vercel não mantém conexão entre aparelhos sem outro serviço, e o dono escolheu o Ably |

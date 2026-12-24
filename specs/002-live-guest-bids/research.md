@@ -7,7 +7,9 @@ confirmou com uma chave falsa que:
 - a rota devolve um TokenRequest com `leilao:*` e `Cache-Control: no-store`; sem a chave, responde 500; com `*`, 400;
 - nem o segredo nem o nome da variável aparecem nos arquivos do navegador, e a página da v1 não carrega o Ably.
 
-Não foi testado com uma chave real: entrega de mensagens, presença e reconexão ficam para a implementação.
+Com a chave real, a conta do Ably recusou o pacote `ably` (erro 40168), e a v2 passou aos pacotes da [seção 2](#2-ably).
+Com eles, um anfitrião e três convidados no navegador confirmaram entrega, presença, lances simultâneos e a volta de uma
+queda curta de rede.
 
 ## 1. Quem decide o leilão
 
@@ -18,10 +20,18 @@ Não foi testado com uma chave real: entrega de mensagens, presença e reconexã
 
 ## 2. Ably
 
-- **Decision**: SDK `ably` 2.30, com `Ably.Realtime` no navegador e `Ably.Rest` só na rota de token.
-- **Rationale**: escolha do dono. A SDK já cuida de reconexão, renovação de token e presença. O pacote traz ganchos de
-  React, mas a interface própria é suficiente e mais fácil de testar. Exceção à FR-003: o SDK grava no `localStorage` a chave
+- **Decision**: `@ably/pubsub-device` 3.4, com `createClient`, no navegador, e `@ably/pubsub-server` 3.4, com
+  `createHttpClient`, só na rota de token.
+- **Rationale**: o Ably é escolha do dono. A SDK já cuida de reconexão, renovação de token e presença. O pacote traz
+  ganchos de React, mas a interface própria é suficiente e mais fácil de testar. A conta é cobrada por usuários ativos no
+  mês (MAU) e recusa o pacote `ably` com o [erro
+  40168](https://ably.com/docs/platform/errors/codes/40168-sdk-version-not-mau-compatible.md); não há como voltar ao modelo
+  antigo. Os dois pacotes são os oficiais ([ably-pubsub-js](https://github.com/ably/ably-pubsub-js)) e pedem Node 22 ou
+  mais novo. O de servidor nunca vai para o navegador. Exceção à FR-003: o SDK continua gravando no `localStorage` a chave
   própria `ably-transport-preference`, que não é dado da v2 nem colide com a v1.
+- **Fechamento da página**: o `closeOnUnload` do SDK, ligado por padrão, encerra a conexão no `pagehide` mesmo quando o
+  navegador guarda a página para mostrar de novo, e nada a reabre. Por isso ele fica desligado, e a v2 fecha a conexão só
+  quando a página não é guardada.
 - **Alternatives considered**: JWT é hoje a [recomendação do Ably](https://ably.com/docs/auth/capabilities) para
   permissões; o dono pediu TokenRequest, que continua disponível.
 
@@ -31,6 +41,10 @@ Não foi testado com uma chave real: entrega de mensagens, presença e reconexã
 - **Rationale**: cada mensagem é [contada também por quem a recebe](https://ably.com/docs/platform/pricing/message-counting).
   Com 30 convidados, um lance custa cerca de 33 mensagens: 2 no pedido e 31 no estado. Em 500 lances, são perto de 17 mil,
   ou 0,3% dos [6 milhões mensais](https://ably.com/docs/platform/pricing/limits).
+- **Consumo no plano gratuito**: o [plano](https://ably.com/docs/platform/pricing/free) permite, por mês, 500 usuários
+  ativos, contados por `clientId`, e 6 milhões de mensagens, além de 500 conexões e 500 canais simultâneos. Acima disso a
+  conta fica restrita, sem cobrança. Uma festa com 30 convidados usa 31 usuários ativos (6%), 31 conexões e 2 canais. Cada
+  celular mantém o mesmo `clientId`; cada aba nova do anfitrião, ou janela anônima de teste, cria outro.
 - **Alternatives considered**: um canal único entregaria cada pedido e cada entrada a todos os celulares.
 
 ## 4. Conflito entre lances

@@ -207,7 +207,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - **SC-002**: Em uma rede doméstica comum, um lance aceito aparece em todas as telas em até 1 segundo.
 - **SC-003**: Em 100% dos testes com lances simultâneos, todas as telas terminam com o mesmo lance e o mesmo líder.
 - **SC-004**: O tempo mostrado nos celulares difere do tempo do anfitrião em no máximo 1 segundo.
-- **SC-005**: Uma festa com 30 convidados e 500 lances consome menos de 1% da cota mensal do plano gratuito.
+- **SC-005**: Uma festa com 30 convidados e 500 lances consome menos de 1% das mensagens mensais do plano gratuito e menos
+  de 10% dos usuários ativos no mês.
 - **SC-006**: A busca pelo valor da chave nos arquivos enviados ao navegador não encontra nada.
 - **SC-007**: Todos os testes da v1 passam sem alteração.
 
@@ -216,6 +217,7 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 **Limites do plano gratuito**, consultados em 2026-12-24 ([limites](https://ably.com/docs/platform/pricing/limits),
 [contagem](https://ably.com/docs/platform/pricing/message-counting)); confira de novo ao implementar:
 
+- 500 usuários ativos por mês, contados por `clientId` ([plano gratuito](https://ably.com/docs/platform/pricing/free)).
 - 6 milhões de mensagens por mês, 500 conexões, 500 canais e 200 membros de presença por canal.
 - 500 mensagens por segundo na conta; 50 publicações por segundo por canal.
 - Cada publicação conta uma vez, mais uma por assinante que a recebe. Presença também conta.
