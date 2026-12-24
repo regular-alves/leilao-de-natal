@@ -31,6 +31,9 @@ describe("QR code of the room", () => {
 
     expect(modules(container)).toEqual(codeOf(address));
     expect(modules(container)).not.toEqual(codeOf(`${address}X`));
+    // The background first, then the squares.
+    const colors = Array.from(container.querySelectorAll("path"), (path) => path.getAttribute("fill"));
+    expect(colors).toEqual(["#ffffff", "#14231e"]);
   });
 
   it.each([
