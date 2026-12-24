@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+const GUEST_ID = new RegExp(`^guest-${UUID}$`);
+const HOST_ID = new RegExp(`^host-${UUID}$`);
+
+let storage: typeof import("./storage");
+
+/** A new copy of the module, like a reload of the page. */
+async function reload() {
+  vi.resetModules();
+  return import("./storage");
+}
+
+function denyAccess() {
+  const denied = () => {
+    throw new DOMException("denied", "SecurityError");
+  };
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(denied);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(denied);
+}
+
+beforeEach(async () => {
+  sessionStorage.clear();
+  storage = await reload();
+});
+
+describe.each([
+  ["guest", "leilao-v2:guest-id", GUEST_ID, () => localStorage, () => storage.loadGuestId()],
+  ["host", "leilao-v2:host-id", HOST_ID, () => sessionStorage, () => storage.loadHostId()],
+] as const)("%s id", (role, key, format, area, load) => {
+  it("is created and saved on the first time", () => {
+    const id = load();
+
+    expect(id).toMatch(format);
+    expect(area().getItem(key)).toBe(id);
+  });
+
+  it("is kept after a reload", async () => {
+    const id = load();
+
+    storage = await reload();
+
+    expect(load()).toBe(id);
+  });
+
+  it.each(["", "x", `${role}-123`, "*", "6f1c2a9e-1b7d-4c55-9d0a-3f2b1c4d5e6f"])(
+    "replaces the invalid content %j",
+    (content) => {
+      area().setItem(key, content);
+
+      const id = load();
+
+      expect(id).toMatch(format);
+      expect(area().getItem(key)).toBe(id);
+    },
+  );
+
+  it("lasts until the reload without access to the storage", () => {
+    denyAccess();
+
+    const id = load();
+
+    expect(id).toMatch(format);
+    expect(load()).toBe(id);
+  });
+
+  it("is created on a page without HTTPS, where randomUUID does not exist", () => {
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new TypeError("crypto.randomUUID is not a function");
+    });
+
+    expect(load()).toMatch(format);
+  });
+});
+
+it("keeps the host id only in the tab and the guest id in the device", () => {
+  storage.loadGuestId();
+  storage.loadHostId();
+
+  expect(localStorage.getItem("leilao-v2:host-id")).toBeNull();
+  expect(sessionStorage.getItem("leilao-v2:guest-id")).toBeNull();
+});
+
+describe("guest name", () => {
+  it("is empty on the first time", () => {
+    expect(storage.loadGuestName()).toBe("");
+  });
+
+  it("is kept after a reload", async () => {
+    storage.saveGuestName("Ana");
+    expect(localStorage.getItem("leilao-v2:guest-name")).toBe("Ana");
+
+    storage = await reload();
+
+    expect(storage.loadGuestName()).toBe("Ana");
+  });
+
+  it.each(["", "   ", "a".repeat(21)])("ignores the invalid content %j", (content) => {
+    localStorage.setItem("leilao-v2:guest-name", content);
+
+    expect(storage.loadGuestName()).toBe("");
+  });
+
+  it("lasts until the reload without access to the storage", () => {
+    denyAccess();
+
+    storage.saveGuestName("Ana");
+
+    expect(storage.loadGuestName()).toBe("Ana");
+  });
+});

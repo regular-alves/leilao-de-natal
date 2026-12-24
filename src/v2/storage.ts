@@ -1,0 +1,65 @@
+import { parseName } from "./rules/messages";
+
+const GUEST_ID_KEY = "leilao-v2:guest-id";
+const GUEST_NAME_KEY = "leilao-v2:guest-name";
+const HOST_ID_KEY = "leilao-v2:host-id";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** What could not be saved, kept until the page is reloaded. */
+const unsaved = new Map<string, string>();
+
+// The storage is read inside the function: without access, even reaching it throws.
+type Area = () => Storage;
+const device: Area = () => localStorage;
+const tab: Area = () => sessionStorage;
+
+function read(area: Area, key: string): string | null {
+  try {
+    return area().getItem(key) ?? unsaved.get(key) ?? null;
+  } catch {
+    return unsaved.get(key) ?? null;
+  }
+}
+
+function write(area: Area, key: string, value: string): void {
+  try {
+    area().setItem(key, value);
+  } catch {
+    unsaved.set(key, value);
+  }
+}
+
+/** A version 4 UUID. `crypto.randomUUID` only exists on pages served over HTTPS or from localhost. */
+function randomUuid(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+
+function loadId(area: Area, key: string, prefix: string): string {
+  const stored = read(area, key);
+  if (stored?.startsWith(prefix) && UUID.test(stored.slice(prefix.length))) return stored;
+  const id = prefix + randomUuid();
+  write(area, key, id);
+  return id;
+}
+
+export function loadGuestId(): string {
+  return loadId(device, GUEST_ID_KEY, "guest-");
+}
+
+/** One per tab, to tell a reload of the host from a second host. */
+export function loadHostId(): string {
+  return loadId(tab, HOST_ID_KEY, "host-");
+}
+
+export function loadGuestName(): string {
+  return parseName(read(device, GUEST_NAME_KEY)) ?? "";
+}
+
+export function saveGuestName(name: string): void {
+  write(device, GUEST_NAME_KEY, name);
+}
