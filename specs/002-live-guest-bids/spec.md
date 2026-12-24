@@ -89,7 +89,8 @@ O anfitrião pausa, continua, desfaz um lance e reseta para o próximo item, e o
 
 ### User Story 3 - Recuperar-se de quedas de conexão (Priority: P3)
 
-Convidados e anfitrião sabem quando há problema de conexão, e quem volta recebe a situação atual.
+Convidados e anfitrião sabem quando há problema de conexão, e quem volta recebe a situação atual. O QR code na tela do
+anfitrião, pedido pelo dono em 2026-12-24, facilita a entrada e a volta à sala.
 
 **Why this priority**: celulares bloqueiam a tela e mudam de rede; sem isso, alguém daria lances sem saber que não chegam.
 
@@ -105,6 +106,8 @@ Convidados e anfitrião sabem quando há problema de conexão, e quem volta rece
    reconhecido como a mesma pessoa.
 4. **Given** convidados na sala, **When** o anfitrião sai ou perde a conexão, **Then** os celulares avisam que o anfitrião
    está desconectado e não permitem lances.
+5. **Given** a tela do anfitrião aberta, **When** um convidado aponta a câmera do celular para o QR code, **Then** o celular
+   abre a sala, pedindo o nome.
 
 ---
 
@@ -183,6 +186,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 **Sala e conexão**
 
 - **FR-020**: A tela do anfitrião MUST mostrar o código, o endereço completo da sala e o número de convidados conectados.
+- **FR-025**: A tela do anfitrião MUST mostrar um QR code que abre a tela do convidado daquela sala. Ele MUST ser gerado no
+  navegador, sem enviar o endereço a outro serviço, e ficar maior com o leilão parado do que durante a disputa.
 - **FR-021**: O convidado MUST informar um nome para entrar. O nome e um identificador aleatório ficam salvos no celular; o
   identificador, e não o nome, é o `clientId`.
 - **FR-022**: Quem entra ou se reconecta MUST receber o estado completo em até 3 segundos.
@@ -254,7 +259,7 @@ Escolhas feitas ao escrever a spec, por não constarem do pedido:
   permissão em `leilao:*`, alguém com conhecimento técnico poderia forjar mensagens ou gastar a cota. É aceitável em uma
   festa; para uso público, seriam necessárias permissões diferentes para anfitrião e convidado, emitidas pelo servidor.
 - **Visual** igual ao da v1: cores, fontes e festão. Não há protótipo da tela de celular.
-- **Fora do escopo**: login, pagamento, histórico, várias salas por anfitrião, banco de dados, QR code e notificações.
+- **Fora do escopo**: login, pagamento, histórico, várias salas por anfitrião, banco de dados e notificações.
 
 ## Como começar
 

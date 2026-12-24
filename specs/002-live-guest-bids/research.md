@@ -89,3 +89,10 @@ Todos os tokens têm a mesma permissão e quem pede escolhe o `clientId`, como o
 poderia publicar no canal `estado` ou gastar a cota. O anfitrião valida tudo o que recebe, e as telas ignoram mensagens
 malformadas, mas isso não impede uma falsificação deliberada. Para uso público, o servidor precisaria emitir permissões
 diferentes por papel e provar quem é o anfitrião.
+
+## 10. QR code da sala
+
+- **Decision**: `qrcode.react` 4.2 (`QRCodeSVG`), só na tela do anfitrião.
+- **Rationale**: pedido do dono em 2026-12-24. Gera SVG no navegador e não traz outras dependências.
+- **Alternatives considered**: `qrcode` traz três dependências e recursos de linha de comando; `uqr` exige montar o
+  componente; um serviço de imagens receberia o endereço da sala.

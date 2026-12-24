@@ -14,8 +14,9 @@ continua em `/`, sem mudança. Decisões e motivos em [research.md](./research.m
 
 **Language/Version**: TypeScript 6.0 estrito, Node.js 24 (24.15 ou mais novo), como na v1
 
-**Primary Dependencies**: Next.js 16.5 (App Router), React 19.3 e o SDK do Ably, a única dependência nova:
-`@ably/pubsub-device` 3.4 no navegador e `@ably/pubsub-server` 3.4 na rota de token
+**Primary Dependencies**: Next.js 16.5 (App Router), React 19.3 e, como dependências novas, o SDK do Ably
+(`@ably/pubsub-device` 3.4 no navegador e `@ably/pubsub-server` 3.4 na rota de token) e `qrcode.react` 4.2 na tela do
+anfitrião
 
 **Storage**: `localStorage`, com chaves `leilao-v2:`; `sessionStorage` para identificar a aba do anfitrião. Sem banco
 
@@ -156,3 +157,4 @@ Pontos que exigiram a emenda 2.0.0 ou que acrescentam complexidade:
 | Rota de servidor (I) | A chave do Ably não pode ir para o navegador | Chave em `NEXT_PUBLIC_` ficaria pública, e o dono a proibiu |
 | Fim do export estático | Rota de token e salas criadas em tempo de uso | Um projeto separado duplicaria o visual, e o dono pediu neste |
 | SDK do Ably (`@ably/pubsub-device` e `@ably/pubsub-server`) | Conexão, reconexão e presença prontas | A Vercel não mantém conexão entre aparelhos sem outro serviço, e o dono escolheu o Ably |
+| `qrcode.react` | QR code em SVG gerado no navegador, sem outras dependências | Escrever o gerador seria mais código; um serviço de imagens receberia o endereço da sala |

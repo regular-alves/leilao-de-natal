@@ -34,8 +34,9 @@ Use um computador e dois celulares, ou janelas anônimas separadas. Textos em [c
 5. **Quedas (US3)**: ative o modo avião em um celular, toque em um valor e volte. Nenhum lance atrasado entra. Desligue a rede
    do anfitrião: a contagem pausa.
 6. **Segundo anfitrião (US3)**: abra o endereço do anfitrião em outra aba. Ela avisa e não assume.
-7. **Ajustes (US4)**: mude valores e tempo na v2 e confira que os da v1 não mudaram.
-8. **Sem chave**: rode sem `ABLY_API_KEY`. A [rota de token](./contracts/token-route.md) e as telas mostram erros claros.
+7. **QR code (US3)**: aponte a câmera de um celular para a TV, com o leilão parado e durante a disputa. A sala abre.
+8. **Ajustes (US4)**: mude valores e tempo na v2 e confira que os da v1 não mudaram.
+9. **Sem chave**: rode sem `ABLY_API_KEY`. A [rota de token](./contracts/token-route.md) e as telas mostram erros claros.
 
 ## v1
 

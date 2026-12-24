@@ -87,11 +87,12 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 **Goal**: ninguém dá lances sem saber que não chegam, e quem volta vê a situação atual
 
-**Independent Test**: cenários 5, 6 e 8 do `quickstart.md`
+**Independent Test**: cenários 5, 6, 7 e 9 do `quickstart.md`
 
 - [ ] T019 [US3] TDD em `src/v2/rules/guestView.test.ts`, `src/v2/rules/guestView.ts`, `src/v2/components/GuestApp.test.tsx`, `src/v2/components/GuestApp.tsx` e `src/v2/components/GuestScreen.tsx`: "Reconectando…", "Aguardando o anfitrião…" e erro de permissão, com lances indisponíveis; pedido pendente na queda não é reenviado; nome e identificador mantidos ao recarregar
 - [ ] T020 [US3] TDD em `src/v2/components/HostApp.test.tsx`, `src/v2/components/HostApp.tsx` e `src/v2/components/HostScreen.tsx`: perda de conexão pausa a contagem, com aviso; a volta publica o estado e não retoma sozinha; sala com outro `host-id` presente mostra "Tentar de novo" e não publica; recarregar a mesma aba não é tratado como outro anfitrião; erro de permissão com a mensagem do contrato
-- [ ] T021 [US3] Acrescentar a `src/v2/components/room.test.tsx` os quatro cenários de aceitação da US3 e os casos de borda de repetição, sala vazia e dois anfitriões; corrigir o que falhar (depende de T019 e T020)
+- [ ] T021 [US3] Acrescentar a `src/v2/components/room.test.tsx` os cenários de aceitação 1 a 4 da US3 e os casos de borda de repetição, sala vazia e dois anfitriões; corrigir o que falhar (depende de T019 e T020)
+- [ ] T028 [US3] TDD em `src/v2/components/RoomQrCode.test.tsx`, `src/v2/components/RoomQrCode.tsx`, `src/v2/components/HostScreen.tsx` e `src/v2/components/HostScreen.module.css`: QR code do endereço da sala com `qrcode.react` 4.2 (acrescentar a `package.json` e `package-lock.json`), com as medidas, a margem e o nome acessível de `contracts/ui.md`. Testar o endereço codificado, o nome acessível e a troca de tamanho entre leilão parado e em disputa. Conferir, decodificando uma captura da tela em 1280 × 720 nos dois tamanhos, que ele abre `/v2/sala/[sala]` (depende de T020, que muda a mesma tela)
 
 **Checkpoint**: quedas de qualquer lado não produzem lances errados
 
@@ -101,7 +102,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 **Goal**: configurar a v2 sem afetar a v1
 
-**Independent Test**: cenário 7 do `quickstart.md`
+**Independent Test**: cenário 8 do `quickstart.md`
 
 - [ ] T022 [P] [US4] TDD em `src/v2/storage.test.ts` e `src/v2/storage.ts`: ler e gravar `leilao-v2:settings` com a validação e os padrões de `src/settings/settings.ts`, importados sem modificar
 - [ ] T023 [P] [US4] TDD em `src/v2/rules/hostAuction.test.ts` e `src/v2/rules/hostAuction.ts`: `addBidValue`, `removeBidValue` e `setTotal` com as regras da 001. Só uma mudança efetiva de tempo muda `turn`
@@ -136,7 +137,7 @@ em sequência evita conflitos.
 - T004 → T007 → T008; T003, T005 e T006 são independentes
 - T009 e T010 → T012 e T013 → T014 → T015; T011 depende só de T003
 - T016 → T017 → T018
-- T019 e T020 → T021
+- T019 e T020 → T021; T020 → T028
 - T022 e T023 → T024
 
 ### Oportunidades de paralelismo
