@@ -7,5 +7,6 @@ afterEach(() => {
   vi.useRealTimers();
   // Before clearing: a mock may be denying access to the storage.
   vi.restoreAllMocks();
-  localStorage.clear();
+  // Tests of server code run in the "node" environment, which has no storage.
+  if (typeof window !== "undefined") localStorage.clear();
 });
