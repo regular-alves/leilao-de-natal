@@ -1,0 +1,93 @@
+import type { CSSProperties } from "react";
+import { formatBRL, formatClock } from "../../format/format";
+import { type HostAuction, toRoomState } from "../rules/hostAuction";
+import { bidLabel, leaderText, timeLabel } from "../rules/roomTexts";
+import { Header } from "./Header";
+import styles from "./HostScreen.module.css";
+
+const ALERT_MS = 10_000;
+
+type Props = {
+  auction: HostAuction;
+  room: string;
+  guestCount: number;
+  error: string | null;
+  onRename: (name: string) => void;
+  onStart: () => void;
+};
+
+function guestCountText(count: number): string {
+  if (count === 0) return "Nenhum convidado";
+  return count === 1 ? "1 convidado" : `${count} convidados`;
+}
+
+export function HostScreen({ auction, room, guestCount, error, onRename, onStart }: Props) {
+  // What the guests see, at the time of the last action. Session and version only matter to them.
+  const state = toRoomState(auction, "", 0, auction.now);
+  const { status, remainingMs } = state.timer;
+  const bid = formatBRL(state.bid);
+  const leading = leaderText(state);
+
+  return (
+    <>
+      <Header>
+        <div className={styles.room}>
+          <p className={styles.roomCode}>Sala {room}</p>
+          {/* Only rendered in the browser, where the address is known. */}
+          <p className={styles.address}>{`${window.location.origin}/v2/sala/${room}`}</p>
+          <p className={styles.guests}>{guestCountText(guestCount)}</p>
+        </div>
+      </Header>
+      <main className={styles.screen}>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+        <section className={styles.bidding}>
+          <label className={styles.itemField}>
+            Item em leilão
+            <input
+              type="text"
+              className={styles.itemInput}
+              value={auction.itemName}
+              onChange={(event) => onRename(event.target.value)}
+              placeholder="Ex.: Cesta de Natal"
+              autoComplete="off"
+            />
+          </label>
+          <div className={styles.bidCard}>
+            <div className={styles.bidLabel} aria-live="polite">
+              {bidLabel(state)}
+            </div>
+            <output
+              className={styles.bidValue}
+              style={{ "--chars": bid.length } as CSSProperties}
+              aria-live="polite"
+              data-testid="current-bid"
+            >
+              {bid}
+            </output>
+            {leading && <div className={styles.leader}>{leading}</div>}
+            <div className={styles.caption}>{state.itemName || "Informe o nome do item acima"}</div>
+          </div>
+        </section>
+
+        <aside className={styles.controls}>
+          <div className={styles.timerPanel}>
+            <div className={styles.timeLabel}>{timeLabel(status)}</div>
+            <div className={styles.clock} role="timer" data-alert={remainingMs <= ALERT_MS || undefined}>
+              {formatClock(remainingMs)}
+            </div>
+            <div className={styles.track} aria-hidden="true">
+              <div className={styles.fill} style={{ width: `${(remainingMs / (state.totalSeconds * 1000)) * 100}%` }} />
+            </div>
+          </div>
+          <button type="button" className={styles.mainButton} disabled={status !== "idle"} onClick={onStart}>
+            Iniciar leilão
+          </button>
+        </aside>
+      </main>
+    </>
+  );
+}
