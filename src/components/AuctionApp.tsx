@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { auctionReducer, createInitialState } from "../auction/auction";
-import { loadSettings } from "../settings/storage";
+import { loadSettings, saveSettings } from "../settings/storage";
 import styles from "./AuctionApp.module.css";
 import { AuctionScreen } from "./AuctionScreen";
 import { SettingsScreen } from "./SettingsScreen";
@@ -41,9 +41,8 @@ function Header({ titleRef, children }: HeaderProps) {
 }
 
 function Auction() {
-  const [state, dispatch] = useReducer(auctionReducer, null, () =>
-    createInitialState(loadSettings()),
-  );
+  const [loaded] = useState(loadSettings);
+  const [state, dispatch] = useReducer(auctionReducer, loaded, createInitialState);
   const [screen, setScreen] = useState<"auction" | "settings">("auction");
   const titleRef = useRef<HTMLHeadingElement>(null);
   const running = state.auction.timer.status === "running";
@@ -62,6 +61,11 @@ function Auction() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [running, tick]);
+
+  // Saves changes only: what was just loaded is not written back.
+  useEffect(() => {
+    if (state.settings !== loaded) saveSettings(state.settings);
+  }, [state.settings, loaded]);
 
   function openSettings() {
     dispatch({ type: "pause", now: Date.now() });
@@ -94,7 +98,13 @@ function Auction() {
           />
         </main>
       ) : (
-        <SettingsScreen />
+        <SettingsScreen
+          settings={state.settings}
+          onAddBidValue={(value) => dispatch({ type: "addBidValue", value, now: Date.now() })}
+          onRemoveBidValue={(value) =>
+            dispatch({ type: "removeBidValue", value, now: Date.now() })
+          }
+        />
       )}
     </>
   );
