@@ -258,4 +258,4 @@ Escolhas feitas ao escrever a spec, por não constarem do pedido:
 
 1. Confirme que a 001 foi concluída e está na `main`.
 2. Atualize a branch `002-live-guest-bids` com a `main` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
-3. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-tasks`.
+3. Revise as [Assumptions](#assumptions) com o dono e siga [tasks.md](./tasks.md), com `/kit:ciclo-story`.
