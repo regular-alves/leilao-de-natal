@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuctionApp } from "./AuctionApp";
 
@@ -308,5 +309,102 @@ describe("US2 - fixing a bid and moving on to the next item", () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(note).toBeVisible();
+  });
+});
+
+describe("US3 - moving between the screens", () => {
+  const title = (name: string) => screen.getByRole("heading", { name });
+  const itemInput = () => screen.getByRole("textbox", { name: "Item em leilão" });
+
+  it("1. keeps the item, the bid and the time, paused until the operator acts", () => {
+    render(<AuctionApp />);
+    fireEvent.change(itemInput(), { target: { value: "Panetone" } });
+    click("+ R$ 10");
+    click("+ R$ 20");
+    advance(35_000);
+    expect(clock()).toHaveTextContent("00:25");
+
+    click("Configurações");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    advance(100_000);
+    // No interval is left: the countdown does not tick on the settings screen.
+    expect(vi.getTimerCount()).toBe(0);
+    click("Voltar ao leilão");
+
+    expect(itemInput()).toHaveValue("Panetone");
+    expect(bid().textContent).toBe("R$ 30");
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    advance(5_000);
+    expect(clock()).toHaveTextContent("00:25");
+
+    click("Continuar");
+    advance(1_000);
+    expect(clock()).toHaveTextContent("00:24");
+  });
+
+  it("moves the focus to the title of the opened screen", () => {
+    render(<AuctionApp />);
+    expect(document.body).toHaveFocus();
+
+    click("Configurações");
+    expect(title("Configurações")).toHaveFocus();
+
+    click("Voltar ao leilão");
+    expect(title("Leilão de Natal")).toHaveFocus();
+  });
+
+  it.each<[string, () => void, string]>([
+    ["not started", () => {}, "Pronto para começar"],
+    [
+      "ended",
+      () => {
+        click("Iniciar leilão");
+        advance(60_000);
+      },
+      "Leilão encerrado",
+    ],
+  ])("does not change an auction that is %s", (_, reach, label) => {
+    render(<AuctionApp />);
+    reach();
+
+    click("Configurações");
+    click("Voltar ao leilão");
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+});
+
+describe("saved settings", () => {
+  const save = (settings: object) =>
+    localStorage.setItem("leilao-de-natal:settings", JSON.stringify(settings));
+
+  it("opens with the saved bid values and time", () => {
+    save({ bidValues: [1, 100], totalSeconds: 150 });
+
+    render(<AuctionApp />);
+
+    expect(bidButtons().map((button) => button.textContent)).toEqual(["+ R$ 1", "+ R$ 100"]);
+    expect(clock()).toHaveTextContent("02:30");
+  });
+
+  it("keeps the settings, but not the auction, when mounted again", () => {
+    save({ bidValues: [1, 100], totalSeconds: 150 });
+    const first = render(<AuctionApp />);
+    click("+ R$ 100");
+    first.unmount();
+
+    render(<AuctionApp />);
+
+    expect(bid().textContent).toBe("R$ 0");
+    expect(clock()).toHaveTextContent("02:30");
+    expect(bidButtons()).toHaveLength(2);
+  });
+
+  it("renders only the header before the browser takes over the page", () => {
+    const html = renderToString(<AuctionApp />);
+
+    expect(html).toContain("Leilão de Natal");
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("<main");
   });
 });

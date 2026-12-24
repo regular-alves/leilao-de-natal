@@ -54,7 +54,9 @@ button:disabled {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+h1:focus-visible,
+h2:focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 3px;
 }
@@ -71,6 +73,17 @@ input:focus-visible {
 .app-header h1 {
   margin: 0;
   font-size: 32px;
+}
+
+.app-header button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-cream);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 /* Same breakpoint and side padding as .screen, to keep the title aligned with the content. */
