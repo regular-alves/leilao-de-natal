@@ -26,7 +26,7 @@ configuração e estilo visual dispensam teste.
 
 **Purpose**: criar o projeto e deixar testes, lint e build funcionando
 
-- [ ] T001 Criar `package.json` e `package-lock.json` com os scripts `dev` (`next dev`), `build` (`next build`), `lint` (`eslint`) e `test` (`vitest run`), `engines.node` `>=24.15` e as versões da seção 1 de `research.md`; em execução, só `next`, `react` e `react-dom`. Incluir `node_modules/`, `.next/`, `out/`, `next-env.d.ts` e `*.tsbuildinfo` no `.gitignore`
+- [X] T001 Criar `package.json` e `package-lock.json` com os scripts `dev` (`next dev`), `build` (`next build`), `lint` (`eslint`) e `test` (`vitest run`), `engines.node` `>=24.15` e as versões da seção 1 de `research.md`; em execução, só `next`, `react` e `react-dom`. Incluir `node_modules/`, `.next/`, `out/`, `next-env.d.ts` e `*.tsbuildinfo` no `.gitignore`
 - [ ] T002 Criar `tsconfig.json` com `strict: true` e `next.config.ts` com `output: "export"` e `basePath` lido de `process.env.BASE_PATH`, vazio por padrão
 - [ ] T003 [P] Criar `eslint.config.mjs` com `eslint-config-next/core-web-vitals` e `eslint-config-next/typescript`, ignorando `.next/`, `out/` e `next-env.d.ts`
 - [ ] T004 [P] Criar `vitest.config.mts` (plugin React, ambiente `jsdom`, testes em `src/**/*.test.{ts,tsx}`) e `vitest.setup.ts` (jest-dom, limpeza da tela, dos relógios simulados e do `localStorage` após cada teste)
