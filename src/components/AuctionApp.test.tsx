@@ -478,8 +478,5 @@ describe("US4 - not losing the auction by accident", () => {
     click("Resetar leilão");
     expect(calls(add)).toBe(1);
     expect(calls(remove)).toBe(1);
-
-    add.mockRestore();
-    remove.mockRestore();
   });
 });
