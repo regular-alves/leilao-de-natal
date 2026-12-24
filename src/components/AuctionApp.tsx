@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer } from "react";
 import { auctionReducer, createInitialState } from "../auction/auction";
 import { DEFAULT_SETTINGS } from "../settings/settings";
+import styles from "./AuctionApp.module.css";
 import { AuctionScreen } from "./AuctionScreen";
 
 // Only refreshes the screen: the remaining time always comes from the clock.
@@ -28,11 +29,13 @@ export function AuctionApp() {
   }, [running, tick]);
 
   return (
-    <AuctionScreen
-      state={state}
-      onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
-      onBid={(value) => dispatch({ type: "bid", value, now: Date.now() })}
-      onToggleTimer={() => dispatch({ type: running ? "pause" : "start", now: Date.now() })}
-    />
+    <main className={styles.screen}>
+      <AuctionScreen
+        state={state}
+        onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
+        onBid={(value) => dispatch({ type: "bid", value, now: Date.now() })}
+        onToggleTimer={() => dispatch({ type: running ? "pause" : "start", now: Date.now() })}
+      />
+    </main>
   );
 }

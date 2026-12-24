@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { AppState } from "../auction/auction";
 import {
   bidLabel,
@@ -9,6 +10,7 @@ import {
   timeLabel,
 } from "../auction/view";
 import { formatBRL, formatClock } from "../format/format";
+import styles from "./AuctionScreen.module.css";
 
 type Props = {
   state: AppState;
@@ -20,50 +22,68 @@ type Props = {
 export function AuctionScreen({ state, onRename, onBid, onToggleTimer }: Props) {
   const { auction, settings } = state;
   const ended = auction.timer.status === "ended";
+  const bid = formatBRL(currentBid(auction));
 
   return (
-    <main>
-      <section>
-        <label>
+    <>
+      <section className={styles.bidding}>
+        <label className={styles.itemField}>
           Item em leilão
           <input
             type="text"
+            className={styles.itemInput}
             value={auction.itemName}
             onChange={(event) => onRename(event.target.value)}
             placeholder="Ex.: Cesta de Natal"
             autoComplete="off"
           />
         </label>
-        <div>
-          <div aria-live="polite">{bidLabel(auction)}</div>
-          <output aria-live="polite" data-testid="current-bid">
-            {formatBRL(currentBid(auction))}
+        <div className={styles.bidCard}>
+          <div className={styles.bidLabel} aria-live="polite">{bidLabel(auction)}</div>
+          <output
+            className={styles.bidValue}
+            style={{ "--chars": bid.length } as CSSProperties}
+            aria-live="polite"
+            data-testid="current-bid"
+          >
+            {bid}
           </output>
-          <div>{auction.itemName || "Informe o nome do item acima"}</div>
+          <div className={styles.caption}>{auction.itemName || "Informe o nome do item acima"}</div>
         </div>
-        <div role="group" aria-label="Aumentar o lance">
+        <div className={styles.bidButtons} role="group" aria-label="Aumentar o lance">
           {settings.bidValues.map((value) => (
-            <button key={value} type="button" disabled={ended} onClick={() => onBid(value)}>
+            <button
+              key={value}
+              type="button"
+              className={styles.bidButton}
+              disabled={ended}
+              onClick={() => onBid(value)}
+            >
               + {formatBRL(value)}
             </button>
           ))}
         </div>
       </section>
 
-      <aside>
-        <div>
-          <div>{timeLabel(auction.timer)}</div>
-          <div role="timer" data-alert={isTimeAlert(state) || undefined}>
+      <aside className={styles.controls}>
+        <div className={styles.timerPanel}>
+          <div className={styles.timeLabel}>{timeLabel(auction.timer)}</div>
+          <div className={styles.clock} role="timer" data-alert={isTimeAlert(state) || undefined}>
             {formatClock(remainingMs(state))}
           </div>
-          <div aria-hidden="true">
-            <div data-testid="time-bar" style={{ width: `${progress(state) * 100}%` }} />
+          <div className={styles.track} aria-hidden="true">
+            <div className={styles.fill} data-testid="time-bar" style={{ width: `${progress(state) * 100}%` }} />
           </div>
         </div>
-        <button type="button" disabled={ended} onClick={onToggleTimer}>
+        <button
+          type="button"
+          className={styles.mainButton}
+          disabled={ended}
+          onClick={onToggleTimer}
+        >
           {mainButtonText(auction.timer)}
         </button>
       </aside>
-    </main>
+    </>
   );
 }
