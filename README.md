@@ -5,8 +5,8 @@ item, o lance atual e o tempo restante.
 
 ## Como usar no evento
 
-Prefira um computador. O site também abre em celulares e tablets, mas neles o aviso ao recarregar ou fechar a página pode
-não aparecer.
+Prefira um computador. O site também abre em celulares e tablets, mas neles o pedido de confirmação antes de recarregar
+ou fechar a página (veja **Atenção**, abaixo) pode não aparecer.
 
 Antes de começar, abra **Configurações** para escolher os valores dos botões de lance e o tempo da contagem. O padrão é
 R$ 5, 10, 20 e 50, com 1 minuto. Esses ajustes ficam salvos no navegador.
@@ -29,6 +29,7 @@ Durante o leilão:
   leilão encerrado, o novo tempo vale depois de resetar.
 
 Atenção: o item, os lances e o tempo restante **não são salvos**. Recarregar ou fechar a página começa um leilão novo.
+Com um lance registrado, o navegador pede confirmação antes de recarregar ou fechar.
 
 Depois de aberta, a página funciona sem internet. Abra-a antes do evento e não a recarregue sem conexão.
 
