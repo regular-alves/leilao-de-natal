@@ -28,8 +28,8 @@
 
 - `session` muda quando o anfitrião recarrega; `version` cresce a cada publicação.
 - `leader` é `null` sem lances. `remainingMs` é 0 em `ended` e o total em `idle`.
-- É publicado a cada mudança e em resposta a `sync`. A edição do nome do item e as respostas a `sync` são agrupadas em no
-  máximo uma publicação a cada 300 ms; as demais mudanças saem na hora. Não há publicação periódica.
+- É publicado a cada mudança, em resposta a `sync` e quando outro anfitrião entra ou sai da presença. A edição do nome do
+  item e essas respostas são agrupadas em no máximo uma publicação a cada 300 ms; as demais mudanças saem na hora. Não há publicação periódica.
 
 ## Canal `leilao:<sala>:lances`
 

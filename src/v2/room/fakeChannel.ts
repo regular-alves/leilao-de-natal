@@ -7,7 +7,7 @@
  * messages are lost and the channel sends `sync`.
  *
  * Before a screen notices a drop, the SDK still takes what it sends and sends it again on return,
- * even with `queueMessages: false`. Here that is `stall`, for the guests.
+ * even with `queueMessages: false`. Here that is `stall`. Such a host still receives.
  *
  * A host who comes back from a drop publishes only after `onOtherHost(false)`, and gives the room
  * up if another one took it meanwhile.
@@ -23,8 +23,8 @@ export type FakeRoom = {
   /** Takes the network away from every screen with this identifier. Nothing is queued. */
   drop(clientId: string): void;
   /**
-   * Takes the network away from the guests with this identifier without them noticing: they stay
-   * connected and present, miss what is sent to them, and what they send goes on return.
+   * Takes the network away from the screens with this identifier without them noticing: they stay
+   * connected and present, and what they send goes on return. Guests miss what is sent to them.
    */
   stall(clientId: string): void;
   restore(clientId: string): void;
@@ -38,7 +38,16 @@ export type FakeRoom = {
   setCopies(copies: number): void;
 };
 
-type Screen = { code: string; clientId: string; online: boolean; closed: boolean } & (
+type Screen = {
+  code: string;
+  clientId: string;
+  online: boolean;
+  closed: boolean;
+  /** Without network, without having noticed it. */
+  stalled: boolean;
+  /** What it sent meanwhile. */
+  unsent: (() => void)[];
+} & (
   | {
       role: "host";
       events: HostEvents;
@@ -53,10 +62,6 @@ type Screen = { code: string; clientId: string; online: boolean; closed: boolean
       role: "guest";
       events: GuestEvents;
       missed: (() => void)[];
-      /** Without network, without having noticed it. */
-      stalled: boolean;
-      /** What it sent meanwhile. */
-      unsent: (() => void)[];
     }
 );
 type Host = Extract<Screen, { role: "host" }>;
@@ -104,6 +109,17 @@ export function createFakeRoom(): FakeRoom {
     }
   }
 
+  /** Tells the other hosts conducting the room that this one entered or left the presence. */
+  function reportHosts(changed: Host): void {
+    for (const other of activeHosts(changed.code)) {
+      // The same identifier is a reload: the page before it is gone.
+      if (other.clientId === changed.clientId) continue;
+      receive(other, () => {
+        if (other.hosting && other.confirmed) other.events.onSync(changed.clientId);
+      });
+    }
+  }
+
   /** To the host conducting the room, now or, after an unnoticed drop, on return. */
   function send(guest: Guest, deliver: (host: Host) => void): void {
     if (!isPresent(guest)) return;
@@ -139,11 +155,18 @@ export function createFakeRoom(): FakeRoom {
 
   function connected(screen: Screen, resumed = false): void {
     screen.events.onStatus("connected");
-    if (screen.role === "host") lookForHosts(screen);
+    screen.stalled = false;
+    const resend = () => screen.unsent.splice(0).forEach((go) => go());
+    if (screen.role === "host") {
+      // Before it looks for another host, as the SDK does.
+      resend();
+      const present = screen.hosting;
+      lookForHosts(screen);
+      if (present || screen.hosting) reportHosts(screen);
+    }
     reportPresence(screen.code);
     if (screen.role !== "guest") return;
-    screen.stalled = false;
-    screen.unsent.splice(0).forEach((go) => go());
+    resend();
     const missed = screen.missed.splice(0);
     if (resumed) missed.forEach((deliver) => deliver());
     else sendSync(screen);
@@ -155,6 +178,7 @@ export function createFakeRoom(): FakeRoom {
     return () => {
       screen.closed = true;
       reportPresence(screen.code);
+      if (screen.role === "host" && screen.hosting) reportHosts(screen);
     };
   }
 
@@ -166,6 +190,7 @@ export function createFakeRoom(): FakeRoom {
       if (screen.role === "host") screen.confirmed = false;
       later(screen, () => screen.events.onStatus(status));
       reportPresence(screen.code);
+      if (screen.role === "host" && screen.hosting) reportHosts(screen);
     }
   }
 
@@ -186,6 +211,8 @@ export function createFakeRoom(): FakeRoom {
           events,
           online: true,
           closed: false,
+          stalled: false,
+          unsent: [],
           hosting: false,
           checked: false,
           confirmed: false,
@@ -197,15 +224,19 @@ export function createFakeRoom(): FakeRoom {
           publishState(state) {
             if (!host.confirmed || !isPresent(host)) return;
             const data = sent(state);
-            for (const guest of guestsOf(code)) {
-              for (let copy = 0; copy < copies; copy++) {
-                const deliver = () => {
-                  const received = parseRoomState(data);
-                  if (received) guest.events.onState(received);
-                };
-                later(guest, () => (guest.online && !guest.stalled ? deliver() : guest.missed.push(deliver)));
+            const go = () => {
+              for (const guest of guestsOf(code)) {
+                for (let copy = 0; copy < copies; copy++) {
+                  const deliver = () => {
+                    const received = parseRoomState(data);
+                    if (received) guest.events.onState(received);
+                  };
+                  later(guest, () => (guest.online && !guest.stalled ? deliver() : guest.missed.push(deliver)));
+                }
               }
-            }
+            };
+            if (host.stalled) host.unsent.push(go);
+            else go();
           },
         };
       },
@@ -237,9 +268,7 @@ export function createFakeRoom(): FakeRoom {
     },
     drop: (clientId) => disconnect(clientId, "offline"),
     stall: (clientId) => {
-      for (const screen of openScreens(clientId)) {
-        if (screen.role === "guest") screen.stalled = true;
-      }
+      for (const screen of openScreens(clientId)) screen.stalled = true;
     },
     restore: (clientId) => restore(clientId),
     resume: (clientId) => restore(clientId, true),

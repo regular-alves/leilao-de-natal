@@ -483,6 +483,29 @@ describe("US3: connection drops", () => {
     for (const screen of room.all) expect(screen.bid()).toBe("R$ 25");
   });
 
+  it("corrects the phones after the first host, back, sends again what it had published", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    const firstId = hostId();
+    // Suspended: its countdown ends before it notices the drop.
+    act(() => fake.stall(firstId));
+    advance(61_000);
+    act(() => fake.drop(firstId));
+    advance();
+    const second = openHost();
+    second.click("Iniciar leilão");
+    room.ana.click("+ R$ 10");
+
+    act(() => fake.restore(firstId));
+    advance(1_000);
+
+    expect(room.host.screen.getByText(occupiedText)).toBeInTheDocument();
+    expectOnAll([second, room.ana, room.beto], "Tempo restante");
+    for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 10");
+    room.beto.click("+ R$ 5");
+    for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 15");
+  });
+
   it("keeps the phones with the host who took the room while the first one was away", () => {
     const room = openRoom();
     startAtTwenty(room);

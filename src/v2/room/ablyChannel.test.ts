@@ -569,6 +569,27 @@ describe("host after a drop", () => {
     expect(estado.publish).not.toHaveBeenCalled();
   });
 
+  it("asks for the state to be published when another host enters or leaves", async () => {
+    const { events, estado } = await hosting();
+    // Back from a drop, it may still send what it had to the phones.
+    estado.members = [other(Date.now() - 1000)];
+
+    estado.presenceListener({ action: "enter", clientId: "host-2" });
+    await settle();
+
+    expect(events.onSync).toHaveBeenCalledExactlyOnceWith("host-2");
+  });
+
+  it("asks for no publication while it cannot publish", async () => {
+    const { client, events, estado } = await hosting();
+    client.change("disconnected");
+
+    estado.presenceListener({ action: "leave", clientId: "host-2" });
+    await settle();
+
+    expect(events.onSync).not.toHaveBeenCalled();
+  });
+
   it("leaves the room as soon as the presence shows the later host", async () => {
     const { client, estado, events } = await hosting();
     estado.members = [other(Date.now() + 1000)];

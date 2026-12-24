@@ -257,6 +257,43 @@ describe("fake room", () => {
     expect(ana.events.onState).toHaveBeenCalledExactlyOnceWith(state);
   });
 
+  it("keeps what a host publishes during a drop not noticed yet, and sends it once back", () => {
+    const first = host("host-1");
+    const ana = guest();
+    flush();
+
+    room.stall("host-1");
+    first.channel.publishState(state);
+    flush();
+    expect(ana.events.onState).not.toHaveBeenCalled();
+    room.drop("host-1");
+    flush();
+    host("host-2");
+    flush();
+
+    room.restore("host-1");
+    flush();
+
+    expect(ana.events.onState).toHaveBeenCalledExactlyOnceWith(state);
+    expect(first.events.onOtherHost).toHaveBeenLastCalledWith(true);
+  });
+
+  it("asks the host of the room for the state when another one enters or leaves", () => {
+    const first = host("host-1");
+    flush();
+    room.drop("host-1");
+    flush();
+    const second = host("host-2");
+    flush();
+    expect(second.events.onSync).not.toHaveBeenCalled();
+
+    room.restore("host-1");
+    flush();
+
+    expect(second.events.onSync).toHaveBeenCalledWith("host-1");
+    expect(first.events.onSync).not.toHaveBeenCalled();
+  });
+
   it("delays the messages", () => {
     host();
     const ana = guest();

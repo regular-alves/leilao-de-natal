@@ -26,6 +26,10 @@ export type HostEvents = {
    */
   onOtherHost(present: boolean): void;
   onBid(bid: BidRequest, clientId: string): void;
+  /**
+   * The state must be published again: a guest asked for it, or another host entered or left the
+   * room, and may have sent the guests an old one on coming back from a drop.
+   */
   onSync(clientId: string): void;
   onGuestCount(count: number): void;
 };

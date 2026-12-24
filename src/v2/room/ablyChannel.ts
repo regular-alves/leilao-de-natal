@@ -182,8 +182,17 @@ export const ablyConnector: RoomConnector = {
       hosting = true;
       await listen();
       if (link.isClosed()) return;
-      // Also on the hosts who enter at the same time: all but one give the room up.
-      estado.presence.subscribe(() => void lookAgain(false).catch(ignore)).catch(ignore);
+      // Also on the hosts who enter at the same time: all but one give the room up. The one who
+      // keeps it publishes again: who was away may have sent what it had published, on return.
+      estado.presence
+        .subscribe((member) => {
+          lookAgain(false)
+            .then(() => {
+              if (confirmed) events.onSync(member.clientId);
+            })
+            .catch(ignore);
+        })
+        .catch(ignore);
       // The subscription says nothing of who entered before it: looks once more. Without the
       // presence, as after a drop, the next attach looks again.
       const present = await estado.presence.get().catch(() => null);

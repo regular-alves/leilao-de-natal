@@ -92,6 +92,11 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
   assumiu (`since`). Quem volta de uma queda só publica depois de ver a presença atualizada e, se outro tiver assumido
   depois, sai da sala e mostra a sala ocupada; o leilão dele fica em memória, pausado. Se dois entrarem juntos, o mesmo
   critério deixa um só. Com horários iguais, decide o identificador.
+- Quem conduz publica o estado de novo quando outro anfitrião entra ou sai da presença. Antes de perceber a queda, o SDK
+  ainda aceita o que o anfitrião publica e reenvia na volta, mesmo com a fila desligada e antes de o canal anexar;
+  a nova publicação corrige os celulares.
+- Limite aceito: entre esse reenvio e a correção (a volta de quem caiu à presença mais o intervalo de 300 ms entre
+  publicações), os celulares mostram o estado antigo e, se ele não for de contagem rodando, ficam sem dar lance.
 - O identificador fica na aba, e uma recarga o mantém. A aba duplicada recebe uma cópia do armazenamento: enquanto a página
   está aberta, uma marca no `sessionStorage` indica o identificador em uso, e a cópia que a encontra cria outro. Se o
   navegador fechar a página sem avisar (travamento), a marca fica, e a volta mostra a sala ocupada até a presença antiga sair.
