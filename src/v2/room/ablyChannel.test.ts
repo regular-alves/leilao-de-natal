@@ -1,0 +1,439 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RoomState } from "../rules/messages";
+import { ablyConnector } from "./ablyChannel";
+
+/* A stand-in for the parts of the SDK in use: the suite never reaches the network. */
+const sdk = vi.hoisted(() => {
+  type Listener = (...args: unknown[]) => void;
+  type Member = { clientId: string; data?: unknown };
+
+  class Channel {
+    listeners: { events: string[]; listener: Listener }[] = [];
+    messages: Record<string, Listener> = {};
+    members: Member[] = [];
+    presenceListener: Listener = () => {};
+    presence = {
+      subscribe: vi.fn(async (listener: Listener) => {
+        this.presenceListener = listener;
+      }),
+      get: vi.fn(async () => this.members),
+      enter: vi.fn<(data: unknown) => Promise<void>>(async () => {}),
+    };
+    attach = vi.fn(async () => {});
+    publish = vi.fn<(name: string, data: unknown) => Promise<void>>(async () => {});
+    constructor(
+      public name: string,
+      public options: { modes: string[] },
+    ) {}
+    on(events: string | string[], listener: Listener) {
+      this.listeners.push({ events: [events].flat(), listener });
+    }
+    async subscribe(name: string, listener: Listener) {
+      this.messages[name] = listener;
+    }
+    emit(event: string, resumed = false) {
+      for (const { events, listener } of this.listeners) {
+        if (events.includes(event)) listener({ current: event, resumed });
+      }
+    }
+    receive(name: string, data: unknown, clientId?: string) {
+      this.messages[name]?.({ name, data, clientId });
+    }
+  }
+
+  const clients: Realtime[] = [];
+
+  class Realtime {
+    created: Channel[] = [];
+    connectionListener: Listener = () => {};
+    connection = {
+      state: "initialized",
+      on: (listener: Listener) => {
+        this.connectionListener = listener;
+      },
+    };
+    channels = {
+      get: (name: string, options: { modes: string[] }) => {
+        const channel = new Channel(name, options);
+        this.created.push(channel);
+        return channel;
+      },
+    };
+    close = vi.fn(() => this.change("closed"));
+    constructor(public options: Record<string, unknown>) {
+      clients.push(this);
+    }
+    change(current: string, reason?: unknown) {
+      this.connection.state = current;
+      this.connectionListener({ current, reason });
+    }
+    channel(suffix: string) {
+      return this.created.find((channel) => channel.name.endsWith(`:${suffix}`))!;
+    }
+  }
+
+  return { Realtime, clients };
+});
+
+vi.mock("ably", () => ({ Realtime: sdk.Realtime }));
+
+const state: RoomState = {
+  session: "s1",
+  version: 1,
+  turn: 1,
+  itemName: "Cesta",
+  bid: 0,
+  leader: null,
+  timer: { status: "idle", remainingMs: 60_000 },
+  totalSeconds: 60,
+  bidValues: [5, 10],
+  recentAccepted: [],
+};
+const bid = { requestId: "r1", turn: 1, value: 5, name: "Ana" };
+/**
+ * What the SDK reports when the request to `authUrl` fails. It answers 401 for the cause whether
+ * the server answered an error or was never reached.
+ */
+const NO_PERMISSION = { code: 80019, statusCode: 401, cause: { code: 40170, statusCode: 401 } };
+
+/** Lets the pending promises run. */
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+function connectHost(clientId = "host-1") {
+  const events = {
+    onStatus: vi.fn(),
+    onOtherHost: vi.fn(),
+    onBid: vi.fn(),
+    onSync: vi.fn(),
+    onGuestCount: vi.fn(),
+  };
+  const channel = ablyConnector.host("AB3K", clientId, events);
+  const client = sdk.clients.at(-1)!;
+  return { events, channel, client, estado: client.channel("estado"), lances: client.channel("lances") };
+}
+
+/** A host that found the room free. */
+async function hosting() {
+  const host = connectHost();
+  host.client.change("connected");
+  host.estado.emit("attached");
+  await settle();
+  return host;
+}
+
+function connectGuest(clientId = "guest-1") {
+  const events = { onStatus: vi.fn(), onState: vi.fn(), onHostPresent: vi.fn() };
+  const channel = ablyConnector.guest("AB3K", clientId, events);
+  const client = sdk.clients.at(-1)!;
+  return { events, channel, client, estado: client.channel("estado"), lances: client.channel("lances") };
+}
+
+beforeEach(() => {
+  sdk.clients.length = 0;
+});
+
+describe.each([
+  ["host", connectHost, "host-1"],
+  ["guest", connectGuest, "guest-1"],
+] as const)("connection of the %s", (_role, connect, clientId) => {
+  it("asks the server for permission and queues nothing", () => {
+    const { client } = connect(clientId);
+
+    expect(client.options).toEqual({
+      authUrl: "/api/v2/ably-token",
+      authParams: { clientId },
+      clientId,
+      queueMessages: false,
+    });
+  });
+
+  it("uses the two channels of the room", () => {
+    const { client } = connect(clientId);
+
+    expect(client.created.map((channel) => channel.name)).toEqual(["leilao:AB3K:estado", "leilao:AB3K:lances"]);
+  });
+
+  it.each([
+    ["connected", undefined, "connected"],
+    ["disconnected", undefined, "offline"],
+    ["suspended", { code: 80003, statusCode: 408 }, "offline"],
+    ["disconnected", NO_PERMISSION, "denied"],
+    ["disconnected", { code: 42910, statusCode: 429 }, "denied"],
+    ["failed", { code: 40160, statusCode: 401 }, "denied"],
+  ])("reports %s with %j as %s", (current, reason, status) => {
+    const { client, events } = connect(clientId);
+
+    client.change(current, reason);
+
+    expect(events.onStatus).toHaveBeenCalledExactlyOnceWith(status);
+  });
+
+  it("does not take a failed permission request without network as a refusal", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const { client, events } = connect(clientId);
+
+    client.change("disconnected", NO_PERMISSION);
+
+    expect(events.onStatus).toHaveBeenCalledExactlyOnceWith("offline");
+  });
+
+  it("keeps reporting the refusal until it connects", () => {
+    const { client, events } = connect(clientId);
+
+    client.change("disconnected", NO_PERMISSION);
+    client.change("connecting");
+    client.change("suspended", { code: 80002, statusCode: 400 });
+    client.change("connected");
+    client.change("disconnected");
+
+    expect(events.onStatus.mock.calls).toEqual([["denied"], ["denied"], ["connected"], ["offline"]]);
+  });
+
+  it("takes a permission request that fails after connecting as a drop", () => {
+    const { client, events } = connect(clientId);
+
+    client.change("connected");
+    client.change("disconnected", NO_PERMISSION);
+
+    expect(events.onStatus).toHaveBeenLastCalledWith("offline");
+  });
+
+  it("says nothing while connecting", () => {
+    const { client, events } = connect(clientId);
+
+    client.change("connecting");
+
+    expect(events.onStatus).not.toHaveBeenCalled();
+  });
+
+  it.each(["estado", "lances"])("reports a refusal of the channel %s", (name) => {
+    const { client, events } = connect(clientId);
+
+    client.channel(name).emit("failed");
+
+    expect(events.onStatus).toHaveBeenCalledExactlyOnceWith("denied");
+  });
+
+  it("closes the client and reports nothing afterwards", () => {
+    const { client, channel, events, estado } = connect(clientId);
+
+    channel.close();
+    estado.emit("failed");
+
+    expect(client.close).toHaveBeenCalled();
+    expect(events.onStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe("host", () => {
+  it("uses only the modes of its role", () => {
+    const { estado, lances } = connectHost();
+
+    expect(estado.options).toEqual({ modes: ["publish", "presence", "presence_subscribe"] });
+    expect(lances.options).toEqual({ modes: ["subscribe", "presence_subscribe"] });
+    expect(estado.attach).toHaveBeenCalled();
+  });
+
+  it("enters a free room with its role", async () => {
+    const { estado, events } = await hosting();
+
+    expect(estado.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "host" });
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+    expect(events.onGuestCount).toHaveBeenLastCalledWith(0);
+  });
+
+  it("does not take over a room with another host", async () => {
+    const { client, channel, events, estado, lances } = connectHost();
+    estado.members = [{ clientId: "host-2", data: { role: "host" } }];
+
+    client.change("connected");
+    estado.emit("attached");
+    await settle();
+    channel.publishState(state);
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(true);
+    expect(estado.presence.enter).not.toHaveBeenCalled();
+    expect(estado.publish).not.toHaveBeenCalled();
+    expect(lances.messages).toEqual({});
+    expect(events.onGuestCount).not.toHaveBeenCalled();
+  });
+
+  it("does not take itself, before a reload, as another host", async () => {
+    const { events, estado } = connectHost("host-1");
+    estado.members = [{ clientId: "host-1", data: { role: "host" } }];
+
+    estado.emit("attached");
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("looks for another host only once", async () => {
+    const { estado, events } = await hosting();
+
+    estado.emit("attached");
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks again on the next attach when it could not enter", async () => {
+    const { estado, events } = connectHost();
+    estado.presence.enter.mockRejectedValueOnce(new Error("lost connection"));
+
+    estado.emit("attached");
+    await settle();
+    expect(events.onOtherHost).not.toHaveBeenCalled();
+    estado.emit("attached");
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("publishes the state only while connected", async () => {
+    const { client, channel, estado } = await hosting();
+
+    channel.publishState(state);
+    client.change("disconnected");
+    channel.publishState({ ...state, version: 2 });
+
+    expect(estado.publish).toHaveBeenCalledExactlyOnceWith("state", state);
+  });
+
+  it("receives the bids and the sync requests with their author", async () => {
+    const { lances, events } = await hosting();
+
+    lances.receive("bid", bid, "guest-1");
+    lances.receive("sync", null, "guest-2");
+
+    expect(events.onBid).toHaveBeenCalledExactlyOnceWith(bid, "guest-1");
+    expect(events.onSync).toHaveBeenCalledExactlyOnceWith("guest-2");
+  });
+
+  it("ignores malformed messages and messages without an author", async () => {
+    const { lances, events } = await hosting();
+
+    lances.receive("bid", { ...bid, value: "5" }, "guest-1");
+    lances.receive("bid", bid);
+    lances.receive("sync", { turn: 1 }, "guest-1");
+    lances.receive("sync", null);
+
+    expect(events.onBid).not.toHaveBeenCalled();
+    expect(events.onSync).not.toHaveBeenCalled();
+  });
+
+  it("counts the guests present, each one once", async () => {
+    const { lances, events } = await hosting();
+    lances.members = [
+      { clientId: "guest-1", data: { role: "guest" } },
+      { clientId: "guest-1", data: { role: "guest" } },
+      { clientId: "guest-2", data: { role: "guest" } },
+      { clientId: "host-9", data: { role: "host" } },
+      { clientId: "guest-3" },
+    ];
+
+    lances.presenceListener();
+    await settle();
+
+    expect(events.onGuestCount).toHaveBeenLastCalledWith(2);
+  });
+});
+
+describe("guest", () => {
+  it("uses only the modes of its role", () => {
+    const { estado, lances } = connectGuest();
+
+    expect(estado.options).toEqual({ modes: ["subscribe", "presence_subscribe"] });
+    expect(lances.options).toEqual({ modes: ["publish", "presence"] });
+    expect(lances.attach).toHaveBeenCalled();
+  });
+
+  it("enters the bids channel with its role, once", () => {
+    const { lances } = connectGuest();
+
+    lances.emit("attached");
+    lances.emit("attached");
+
+    expect(lances.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "guest" });
+  });
+
+  it("tries to enter again on the next attach when it could not", async () => {
+    const { lances } = connectGuest();
+    lances.presence.enter.mockRejectedValueOnce(new Error("lost connection"));
+
+    lances.emit("attached");
+    await settle();
+    lances.emit("attached");
+
+    expect(lances.presence.enter).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["attached", "update"])("asks for the state on %s without resuming", (event) => {
+    const { client, estado, lances } = connectGuest();
+    client.change("connected");
+
+    estado.emit(event, false);
+
+    expect(lances.publish).toHaveBeenCalledExactlyOnceWith("sync", null);
+  });
+
+  it("does not ask for the state when the session is resumed", () => {
+    const { client, estado, lances } = connectGuest();
+    client.change("connected");
+
+    estado.emit("attached", true);
+
+    expect(lances.publish).not.toHaveBeenCalled();
+  });
+
+  it("sends a bid only while connected", () => {
+    const { client, channel, lances } = connectGuest();
+
+    channel.sendBid(bid);
+    client.change("connected");
+    channel.sendBid({ ...bid, requestId: "r2" });
+    client.change("disconnected");
+    channel.sendBid({ ...bid, requestId: "r3" });
+    channel.sendSync();
+
+    expect(lances.publish).toHaveBeenCalledExactlyOnceWith("bid", { ...bid, requestId: "r2" });
+  });
+
+  it("receives the state published by a host", () => {
+    const { estado, events } = connectGuest();
+
+    estado.receive("state", state, "host-1");
+
+    expect(events.onState).toHaveBeenCalledExactlyOnceWith(state);
+  });
+
+  it.each([
+    [state, "guest-2"],
+    [state, undefined],
+    [{ ...state, version: -1 }, "host-1"],
+  ])("ignores the state %j from %s", (data, author) => {
+    const { estado, events } = connectGuest();
+
+    estado.receive("state", data, author);
+
+    expect(events.onState).not.toHaveBeenCalled();
+  });
+
+  it("tells whether a host is present", async () => {
+    const { estado, events } = connectGuest();
+
+    estado.emit("attached", true);
+    await settle();
+    expect(events.onHostPresent).toHaveBeenLastCalledWith(false);
+
+    estado.members = [{ clientId: "host-1", data: { role: "host" } }];
+    estado.presenceListener();
+    await settle();
+    expect(events.onHostPresent).toHaveBeenLastCalledWith(true);
+
+    estado.members = [{ clientId: "guest-2", data: { role: "host" } }];
+    estado.presenceListener();
+    await settle();
+    expect(events.onHostPresent).toHaveBeenLastCalledWith(false);
+  });
+});

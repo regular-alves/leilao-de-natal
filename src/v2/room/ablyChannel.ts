@@ -1,0 +1,183 @@
+/* The room over Ably. This file and the token route are the only ones that import the SDK. */
+import * as Ably from "ably";
+import { parseBidRequest, parseRoomState, parseSync } from "../rules/messages";
+import type { ConnectionStatus, RoomConnector } from "./channel";
+
+const AUTH_URL = "/api/v2/ably-token";
+/** The SDK could not get the permission from `AUTH_URL`. */
+const AUTH_REQUEST_FAILED = 80019;
+
+type Member = { clientId: string; data?: unknown };
+
+function hasRole(member: Member, role: "host" | "guest"): boolean {
+  return (member.data as { role?: unknown } | undefined)?.role === role;
+}
+
+const isHost = (member: Member) => hasRole(member, "host") && member.clientId.startsWith("host-");
+
+/** Failed promises of the SDK: the connection status and the next attach already deal with them. */
+function ignore(): void {}
+
+/**
+ * Turns the changes of the connection into the status of the screen. The SDK does not tell an
+ * error answered by `AUTH_URL` from a request that never got there: it is taken as a refusal when
+ * it happens before the first connection, with the browser online, and as a drop afterwards.
+ */
+function statusReader() {
+  let connected = false;
+  let refused = false;
+
+  return ({ current, reason }: Ably.ConnectionStateChange): ConnectionStatus | null => {
+    if (current === "initialized" || current === "connecting") return null;
+    if (current === "connected") {
+      connected = true;
+      refused = false;
+      return "connected";
+    }
+    if (current === "failed" || reason?.statusCode === 429) return "denied";
+    if (reason?.code === AUTH_REQUEST_FAILED && !connected && navigator.onLine) refused = true;
+    return refused ? "denied" : "offline";
+  };
+}
+
+function open(room: string, clientId: string, onStatus: (status: ConnectionStatus) => void) {
+  const client = new Ably.Realtime({
+    authUrl: AUTH_URL,
+    authParams: { clientId },
+    clientId,
+    // A bid made without connection is discarded, never sent later.
+    queueMessages: false,
+  });
+  let closed = false;
+  const statusOf = statusReader();
+
+  client.connection.on((change) => {
+    const status = statusOf(change);
+    if (status && !closed) onStatus(status);
+  });
+
+  return {
+    channel(name: "estado" | "lances", modes: Ably.ChannelMode[]) {
+      const channel = client.channels.get(`leilao:${room}:${name}`, { modes });
+      channel.on("failed", () => {
+        if (!closed) onStatus("denied");
+      });
+      return channel;
+    },
+    isConnected: () => !closed && client.connection.state === "connected",
+    isClosed: () => closed,
+    close() {
+      closed = true;
+      client.close();
+    },
+  };
+}
+
+export const ablyConnector: RoomConnector = {
+  host(room, clientId, events) {
+    const link = open(room, clientId, events.onStatus);
+    const estado = link.channel("estado", ["publish", "presence", "presence_subscribe"]);
+    const lances = link.channel("lances", ["subscribe", "presence_subscribe"]);
+    let looked = false;
+    let hosting = false;
+
+    async function countGuests() {
+      const members = await lances.presence.get();
+      if (link.isClosed()) return;
+      const guests = members.filter((member) => hasRole(member, "guest"));
+      events.onGuestCount(new Set(guests.map((member) => member.clientId)).size);
+    }
+
+    function listen() {
+      lances
+        .subscribe("bid", ({ data, clientId: author }) => {
+          const bid = parseBidRequest(data);
+          if (bid && author && !link.isClosed()) events.onBid(bid, author);
+        })
+        .catch(ignore);
+      lances
+        .subscribe("sync", ({ data, clientId: author }) => {
+          if (parseSync(data) && author && !link.isClosed()) events.onSync(author);
+        })
+        .catch(ignore);
+      lances.presence.subscribe(() => void countGuests().catch(ignore)).catch(ignore);
+      countGuests().catch(ignore);
+    }
+
+    async function takeOver() {
+      const members = await estado.presence.get();
+      if (link.isClosed()) return;
+      if (members.some((member) => isHost(member) && member.clientId !== clientId)) {
+        events.onOtherHost(true);
+        return;
+      }
+      await estado.presence.enter({ role: "host" });
+      if (link.isClosed()) return;
+      hosting = true;
+      listen();
+      events.onOtherHost(false);
+    }
+
+    // Only the first time: after that, the SDK re-enters the presence by itself.
+    estado.on("attached", () => {
+      if (looked) return;
+      looked = true;
+      takeOver().catch(() => {
+        looked = false;
+      });
+    });
+    estado.attach().catch(ignore);
+
+    return {
+      publishState(state) {
+        if (hosting && link.isConnected()) estado.publish("state", state).catch(ignore);
+      },
+      close: link.close,
+    };
+  },
+
+  guest(room, clientId, events) {
+    const link = open(room, clientId, events.onStatus);
+    const estado = link.channel("estado", ["subscribe", "presence_subscribe"]);
+    const lances = link.channel("lances", ["publish", "presence"]);
+    let entered = false;
+
+    function send(name: "bid" | "sync", data: unknown) {
+      if (link.isConnected()) lances.publish(name, data).catch(ignore);
+    }
+    const sendSync = () => send("sync", null);
+
+    async function reportHost() {
+      const members = await estado.presence.get();
+      if (!link.isClosed()) events.onHostPresent(members.some(isHost));
+    }
+
+    estado
+      .subscribe("state", ({ data, clientId: author }) => {
+        const state = parseRoomState(data);
+        if (state && author?.startsWith("host-") && !link.isClosed()) events.onState(state);
+      })
+      .catch(ignore);
+    estado.presence.subscribe(() => void reportHost().catch(ignore)).catch(ignore);
+    estado.on(["attached", "update"], ({ resumed }) => {
+      if (!resumed) sendSync();
+      // With nobody present, the presence reports nothing by itself.
+      reportHost().catch(ignore);
+    });
+
+    lances.on("attached", () => {
+      if (entered) return;
+      entered = true;
+      lances.presence.enter({ role: "guest" }).catch(() => {
+        entered = false;
+      });
+    });
+    lances.attach().catch(ignore);
+
+    return {
+      sendBid: (bid) => send("bid", bid),
+      sendSync,
+      close: link.close,
+    };
+  },
+};
