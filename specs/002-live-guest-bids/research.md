@@ -20,7 +20,8 @@ Não foi testado com uma chave real: entrega de mensagens, presença e reconexã
 
 - **Decision**: SDK `ably` 2.30, com `Ably.Realtime` no navegador e `Ably.Rest` só na rota de token.
 - **Rationale**: escolha do dono. A SDK já cuida de reconexão, renovação de token e presença. O pacote traz ganchos de
-  React, mas a interface própria é suficiente e mais fácil de testar.
+  React, mas a interface própria é suficiente e mais fácil de testar. Exceção à FR-003: o SDK grava no `localStorage` a chave
+  própria `ably-transport-preference`, que não é dado da v2 nem colide com a v1.
 - **Alternatives considered**: JWT é hoje a [recomendação do Ably](https://ably.com/docs/auth/capabilities) para
   permissões; o dono pediu TokenRequest, que continua disponível.
 
