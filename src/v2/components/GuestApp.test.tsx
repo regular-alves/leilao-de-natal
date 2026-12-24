@@ -308,6 +308,68 @@ describe("auction", () => {
   });
 });
 
+describe("problems", () => {
+  it("warns that the permission was refused, with the bids unavailable", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+
+    act(() => fake.deny(guestId()));
+    advance();
+
+    expect(notices()).toHaveTextContent("Não foi possível conectar ao leilão. Avise o anfitrião.");
+    expect(bidButton(5)).toBeDisabled();
+    expect(bidButton(10)).toBeDisabled();
+  });
+
+  it("never sends again a request that was pending when the connection dropped", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+    click("+ R$ 10");
+
+    act(() => fake.drop(guestId()));
+    advance();
+    expect(notices()).toHaveTextContent("Reconectando…");
+    advance(5_000);
+    act(() => fake.restore(guestId()));
+    advance(400);
+
+    expect(host.bids).toHaveLength(1);
+    expect(notices()).toHaveTextContent("Seu lance não foi confirmado.");
+    expect(bidButton(5)).toBeEnabled();
+  });
+
+  it("waits for the host who left, with the bids unavailable", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+
+    act(() => fake.drop("host-test"));
+    advance();
+
+    expect(notices()).toHaveTextContent("Aguardando o anfitrião…");
+    expect(bidButton(5)).toBeDisabled();
+  });
+
+  it("keeps the name and the identifier on a reload, as the same person", () => {
+    const host = addHost();
+    const before = enter("Ana");
+    const id = guestId();
+    host.publish({ leader: { id, name: "Ana" } });
+    before.unmount();
+    advance();
+
+    render(<GuestApp sala="AB3K" connector={fake.connector} />);
+    expect(screen.getByRole("textbox", { name: "Seu nome" })).toHaveValue("Ana");
+    click("Entrar no leilão");
+    host.publish({ version: 2, leader: { id, name: "Ana" } });
+
+    expect(guestId()).toBe(id);
+    expect(notices()).toHaveTextContent("Você está na frente!");
+  });
+});
+
 describe("in strict mode", () => {
   it("keeps a single channel open and sends a touch once", () => {
     const open = new Set<object>();
