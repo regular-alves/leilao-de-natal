@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import type { AppState } from "../auction/auction";
 import {
   bidLabel,
@@ -17,9 +17,12 @@ type Props = {
   onRename: (name: string) => void;
   onBid: (value: number) => void;
   onToggleTimer: () => void;
+  onUndo: () => void;
+  onReset: () => void;
 };
 
-export function AuctionScreen({ state, onRename, onBid, onToggleTimer }: Props) {
+export function AuctionScreen({ state, onRename, onBid, onToggleTimer, onUndo, onReset }: Props) {
+  const resetNoteId = useId();
   const { auction, settings } = state;
   const ended = auction.timer.status === "ended";
   const bid = formatBRL(currentBid(auction));
@@ -83,6 +86,27 @@ export function AuctionScreen({ state, onRename, onBid, onToggleTimer }: Props) 
         >
           {mainButtonText(auction.timer)}
         </button>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          disabled={ended || auction.bids.length === 0}
+          onClick={onUndo}
+        >
+          Desfazer
+        </button>
+        <div className={styles.reset}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            aria-describedby={resetNoteId}
+            onClick={onReset}
+          >
+            Resetar leilão
+          </button>
+          <p id={resetNoteId} className={styles.resetNote}>
+            Apaga o item e o lance atual.
+          </p>
+        </div>
       </aside>
     </>
   );

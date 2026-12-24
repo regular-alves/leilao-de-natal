@@ -197,3 +197,116 @@ describe("auction screen", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("US2 - fixing a bid and moving on to the next item", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  const itemInput = () => screen.getByRole("textbox", { name: "Item em leilão" });
+
+  it("1. undoes the bids one at a time, down to none", () => {
+    render(<AuctionApp />);
+    expect(button("Desfazer")).toBeDisabled();
+    click("+ R$ 10");
+    click("+ R$ 50");
+    expect(bid().textContent).toBe("R$ 60");
+
+    click("Desfazer");
+    expect(bid().textContent).toBe("R$ 10");
+    click("Desfazer");
+
+    expect(bid().textContent).toBe("R$ 0");
+    expect(button("Desfazer")).toBeDisabled();
+  });
+
+  it("2. keeps the running countdown when a bid is undone", () => {
+    render(<AuctionApp />);
+    click("+ R$ 10");
+    advance(25_000);
+    expect(clock()).toHaveTextContent("00:35");
+
+    click("Desfazer");
+
+    expect(bid().textContent).toBe("R$ 0");
+    expect(clock()).toHaveTextContent("00:35");
+    expect(button("Pausar")).toBeInTheDocument();
+    advance(1_000);
+    expect(clock()).toHaveTextContent("00:34");
+  });
+
+  it("3. stays paused at the same time when a bid is undone", () => {
+    render(<AuctionApp />);
+    click("+ R$ 10");
+    advance(20_000);
+    click("Pausar");
+
+    click("Desfazer");
+
+    expect(bid().textContent).toBe("R$ 0");
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    advance(5_000);
+    expect(clock()).toHaveTextContent("00:40");
+  });
+
+  it("4. cannot undo after the end", () => {
+    render(<AuctionApp />);
+    click("+ R$ 10");
+
+    advance(60_000);
+
+    expect(button("Desfazer")).toBeDisabled();
+    expect(bid().textContent).toBe("R$ 10");
+  });
+
+  it.each<[string, () => void]>([
+    ["running", () => advance(10_000)],
+    ["paused", () => click("Pausar")],
+    ["ended", () => advance(60_000)],
+  ])("5. resets a %s auction for the next item", (_, reach) => {
+    render(<AuctionApp />);
+    fireEvent.change(itemInput(), { target: { value: "Panetone" } });
+    click("+ R$ 20");
+    reach();
+    expect(button("Resetar leilão")).toBeEnabled();
+
+    click("Resetar leilão");
+
+    expect(itemInput()).toHaveValue("");
+    expect(bid().textContent).toBe("R$ 0");
+    expect(screen.getByText("Lance atual")).toBeInTheDocument();
+    expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("01:00");
+    expect(button("Iniciar leilão")).toBeEnabled();
+    expect(bidButtons().map((b) => b.textContent)).toEqual([
+      "+ R$ 5",
+      "+ R$ 10",
+      "+ R$ 20",
+      "+ R$ 50",
+    ]);
+    advance(5_000);
+    expect(clock()).toHaveTextContent("01:00");
+  });
+
+  it("offers to reset even before anything happens", () => {
+    render(<AuctionApp />);
+
+    expect(button("Resetar leilão")).toBeEnabled();
+  });
+
+  it("places undo between the main button and reset", () => {
+    render(<AuctionApp />);
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+
+    expect(names.slice(-3)).toEqual(["Iniciar leilão", "Desfazer", "Resetar leilão"]);
+  });
+
+  it("warns below reset that it erases the item and the bid", () => {
+    render(<AuctionApp />);
+
+    const note = screen.getByText("Apaga o item e o lance atual.");
+
+    expect(button("Resetar leilão")).toHaveAccessibleDescription("Apaga o item e o lance atual.");
+    expect(button("Resetar leilão").compareDocumentPosition(note)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(note).toBeVisible();
+  });
+});

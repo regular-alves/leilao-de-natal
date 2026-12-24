@@ -35,6 +35,8 @@ export function AuctionApp() {
         onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
         onBid={(value) => dispatch({ type: "bid", value, now: Date.now() })}
         onToggleTimer={() => dispatch({ type: running ? "pause" : "start", now: Date.now() })}
+        onUndo={() => dispatch({ type: "undo", now: Date.now() })}
+        onReset={() => dispatch({ type: "reset", now: Date.now() })}
       />
     </main>
   );
