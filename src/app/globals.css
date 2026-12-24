@@ -72,3 +72,10 @@ input:focus-visible {
   margin: 0;
   font-size: 32px;
 }
+
+/* Same breakpoint and side padding as .screen, to keep the title aligned with the content. */
+@media (max-width: 600px) {
+  .app-header {
+    padding-inline: 16px;
+  }
+}
