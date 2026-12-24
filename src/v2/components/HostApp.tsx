@@ -134,7 +134,7 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       room={room}
       guestCount={guestCount}
       error={status === "denied" ? DENIED_TEXT : status === "offline" ? OFFLINE_TEXT : null}
-      disconnected={status === "denied" || status === "offline"}
+      disconnected={status !== "connected"}
       onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
       onStart={() => dispatch({ type: "start", now: Date.now() })}
       onPause={() => dispatch({ type: "pause", now: Date.now() })}

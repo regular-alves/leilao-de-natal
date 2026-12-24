@@ -497,6 +497,16 @@ describe("without connection", () => {
     expect(guest.last().timer.status).toBe("running");
   });
 
+  it("does not start before the first connection, without warning of a drop", () => {
+    render(<HostApp sala="AB3K" connector={fake.connector} />);
+
+    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    advance();
+    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+  });
+
   it("does not start while offline", () => {
     open();
 

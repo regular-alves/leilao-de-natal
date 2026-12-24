@@ -13,7 +13,7 @@ type Props = {
   room: string;
   guestCount: number;
   error: string | null;
-  /** Without connection, nobody can bid: the countdown cannot be started. */
+  /** Until connected, nobody can bid: the countdown cannot be started. */
   disconnected: boolean;
   onRename: (name: string) => void;
   onStart: () => void;
