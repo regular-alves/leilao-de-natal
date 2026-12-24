@@ -100,6 +100,15 @@ describe("entry", () => {
     expect(connect).toHaveBeenCalledWith("AB3K", guestId(), expect.anything());
   });
 
+  it("takes the focus to the room, without scrolling", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+
+    enter();
+
+    expect(screen.getByRole("main")).toHaveFocus();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+  });
+
   it("comes with the saved name", () => {
     localStorage.setItem("leilao-v2:guest-name", "Ana");
 

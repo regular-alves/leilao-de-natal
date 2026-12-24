@@ -12,6 +12,11 @@
   padding: 0 16px 12px;
 }
 
+/* The room takes the focus on entry, only to keep the place in the page: it is not a control. */
+.screen:focus {
+  outline: none;
+}
+
 .entry {
   display: flex;
   flex-direction: column;

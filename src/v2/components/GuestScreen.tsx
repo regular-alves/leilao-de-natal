@@ -1,4 +1,4 @@
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { formatBRL, formatClock } from "../../format/format";
 import { canBid, type GuestView, localRemainingMs } from "../rules/guestView";
 import { MAX_NAME_LENGTH } from "../rules/messages";
@@ -59,9 +59,12 @@ type ScreenProps = { view: GuestView; onBid: (value: number) => void };
 
 export function GuestScreen({ view, onBid }: ScreenProps) {
   const { room } = view;
+  const main = useRef<HTMLElement>(null);
+  // The button that entered is gone: without this, the focus goes back to the start of the page.
+  useEffect(() => main.current?.focus({ preventScroll: true }), []);
 
   return (
-    <main className={styles.screen}>
+    <main ref={main} tabIndex={-1} className={styles.screen}>
       {room && <Auction view={view} room={room} onBid={onBid} />}
       {/* Always present, so that screen readers announce what appears in it. */}
       <div className={styles.notices} role="status" data-testid="notices">
