@@ -1,4 +1,4 @@
-/* The acceptance scenarios of the user story 1, with a host and two guests in the fake room. */
+/* The acceptance scenarios of the user stories 1 and 2, with a host and two guests in the fake room. */
 import { act, fireEvent, render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
@@ -187,6 +187,78 @@ describe("US1: auction with bids from the phones", () => {
     // Within 1 s of the host's clock.
     const seconds = (screen: Screen) => Number(screen.clock()!.slice(3));
     expect(Math.abs(seconds(caio) - seconds(room.host))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("US2: several items in the same room", () => {
+  const expectBids = (guest: Screen, state: "toBeEnabled" | "toBeDisabled") => {
+    for (const value of [5, 10, 20, 50]) {
+      expect(guest.screen.getByRole("button", { name: `+ R$ ${value}` }))[state]();
+    }
+  };
+
+  it("1. shows the pause on the phones, which cannot bid until it resumes", () => {
+    const { host, ana, beto, all } = openRoom();
+    host.click("Iniciar leilão");
+    advance(20_000);
+
+    host.click("Pausar");
+    advance(30_000);
+
+    expectOnAll(all, "Pausado");
+    for (const screen of all) expect(screen.clock()).toBe("00:40");
+    for (const guest of [ana, beto]) expectBids(guest, "toBeDisabled");
+
+    host.click("Continuar");
+    advance(5_000);
+
+    expectOnAll(all, "Tempo restante");
+    for (const screen of all) expect(screen.clock()).toBe("00:35");
+    for (const guest of [ana, beto]) expectBids(guest, "toBeEnabled");
+  });
+
+  it("2. brings back the previous bid and leader on all screens, without changing the time", () => {
+    const { host, ana, beto, all } = openRoom();
+    host.click("Iniciar leilão");
+    ana.click("+ R$ 10");
+    beto.click("+ R$ 5");
+    advance(10_000);
+
+    host.click("Desfazer");
+
+    for (const screen of all) {
+      expect(screen.bid()).toBe("R$ 10");
+      expect(screen.clock()).toBe("00:50");
+    }
+    expectOnAll([host, beto], "Ana está na frente");
+    expect(ana.notices()).toContain("Você está na frente!");
+    expect(beto.notices()).not.toContain("Você está na frente!");
+  });
+
+  it("3. resets to the next item, with the guests still in the room", () => {
+    const room = openRoom();
+    const { host, ana, beto, all } = room;
+    fireEvent.change(host.screen.getByRole("textbox", { name: "Item em leilão" }), { target: { value: "Cesta" } });
+    startAtTwenty(room);
+    advance(61_000);
+
+    host.click("Resetar leilão");
+
+    expectOnAll(all, "Lance atual", "Ainda sem lances", "Pronto para começar");
+    for (const screen of all) {
+      expect(screen.bid()).toBe("R$ 0");
+      expect(screen.clock()).toBe("01:00");
+    }
+    expect(host.screen.getByRole("textbox", { name: "Item em leilão" })).toHaveValue("");
+    expect(ana.screen.queryByText("Cesta")).not.toBeInTheDocument();
+    expect(host.screen.getByText("2 convidados")).toBeInTheDocument();
+    expect(ana.notices()).toBe("Aguarde o anfitrião iniciar.");
+
+    // The next item is disputed without anyone entering again.
+    host.click("Iniciar leilão");
+    beto.click("+ R$ 5");
+    for (const screen of all) expect(screen.bid()).toBe("R$ 5");
+    expectOnAll([host, ana], "Beto está na frente");
   });
 });
 
