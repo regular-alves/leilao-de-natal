@@ -1,5 +1,5 @@
 /* The room over Ably. This file and the token route are the only ones that import the SDK. */
-import * as Ably from "ably";
+import { createClient, type ChannelMode, type ConnectionStateChange } from "@ably/pubsub-device";
 import { parseBidRequest, parseRoomState, parseSync } from "../rules/messages";
 import type { ConnectionStatus, RoomConnector } from "./channel";
 
@@ -29,7 +29,7 @@ function statusReader() {
   let connected = false;
   let refused = false;
 
-  return ({ current, reason }: Ably.ConnectionStateChange): ConnectionStatus | null => {
+  return ({ current, reason }: ConnectionStateChange): ConnectionStatus | null => {
     if (current === "initialized" || current === "connecting") return null;
     if (current === "connected") {
       connected = true;
@@ -43,13 +43,13 @@ function statusReader() {
 }
 
 function open(room: string, clientId: string, onStatus: (status: ConnectionStatus) => void) {
-  const client = new Ably.Realtime({
+  const client = createClient({
     authUrl: AUTH_URL,
     authParams: { clientId },
     clientId,
     // A bid made without connection is discarded, never sent later.
     queueMessages: false,
-    // The SDK would close already on "beforeunload", for good even if the user stays on the page.
+    // The SDK would close for good on "pagehide", even for a page the browser keeps to show again.
     closeOnUnload: false,
   });
   let closed = false;
@@ -73,7 +73,7 @@ function open(room: string, clientId: string, onStatus: (status: ConnectionStatu
   });
 
   return {
-    channel(name: "estado" | "lances", modes: Ably.ChannelMode[]) {
+    channel(name: "estado" | "lances", modes: ChannelMode[]) {
       const channel = client.channels.get(`leilao:${room}:${name}`, { modes });
       channel.on("failed", () => {
         if (!closed) onStatus("denied");

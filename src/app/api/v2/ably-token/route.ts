@@ -1,4 +1,4 @@
-import * as Ably from "ably";
+import { createHttpClient } from "@ably/pubsub-server";
 
 const CLIENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** appId.keyId:keySecret */
@@ -20,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
     return answer({ error: "ABLY_API_KEY não está configurada corretamente no servidor." }, 500);
   }
 
-  const tokenRequest = await new Ably.Rest({ key }).auth.createTokenRequest({
+  const tokenRequest = await createHttpClient({ key }).auth.createTokenRequest({
     clientId,
     capability: { "leilao:*": ["publish", "subscribe", "presence"] },
   });

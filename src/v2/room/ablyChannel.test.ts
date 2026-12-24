@@ -72,10 +72,12 @@ const sdk = vi.hoisted(() => {
     }
   }
 
-  return { Realtime, clients };
+  const createClient = (options: Record<string, unknown>) => new Realtime(options);
+
+  return { createClient, clients };
 });
 
-vi.mock("ably", () => ({ Realtime: sdk.Realtime }));
+vi.mock("@ably/pubsub-device", () => ({ createClient: sdk.createClient }));
 
 const state: RoomState = {
   session: "s1",
