@@ -148,6 +148,8 @@ export const ablyConnector: RoomConnector = {
     }
 
     function leaveToOther() {
+      // Before telling the screen, which pauses and would publish on the way out.
+      confirmed = false;
       events.onOtherHost(true);
       link.close();
     }

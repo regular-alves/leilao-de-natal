@@ -554,6 +554,21 @@ describe("host after a drop", () => {
     expect(client.close).not.toHaveBeenCalled();
   });
 
+  it("publishes nothing while giving the room up", async () => {
+    const { channel, estado, events } = await hosting();
+    // As the screen does: it pauses the countdown, which publishes.
+    events.onOtherHost.mockImplementation((present: boolean) => {
+      if (present) channel.publishState(state);
+    });
+    estado.members = [other(Date.now() + 1000)];
+
+    estado.presenceListener();
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenLastCalledWith(true);
+    expect(estado.publish).not.toHaveBeenCalled();
+  });
+
   it("leaves the room as soon as the presence shows the later host", async () => {
     const { client, estado, events } = await hosting();
     estado.members = [other(Date.now() + 1000)];
