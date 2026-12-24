@@ -1,4 +1,10 @@
-/* A room in memory, for the tests: it links several screens without network. */
+/*
+ * A room in memory, for the tests: it links several screens without network.
+ *
+ * It differs from Ably in two ways. After a short drop, Ably resumes the session: it delivers what
+ * was missed and no `sync` is sent; here the messages are discarded and `sync` is always sent.
+ * After an abrupt drop, the presence takes about 15 s to go away in Ably, and no time here.
+ */
 import { parseBidRequest, parseRoomState } from "../rules/messages";
 import type { GuestEvents, HostEvents, RoomConnector } from "./channel";
 
