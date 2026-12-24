@@ -8,6 +8,10 @@
 - One operator runs the auction on one device. Auction data MUST stay in that browser.
 - The project MUST NOT add a backend, a database, user accounts, an external data service or sync
   between devices without an amendment to this constitution.
+- The rules above apply to the version at `/`. The version under `/v2` MAY sync devices through Ably
+  and MAY use one server route, which only issues Ably tokens. It MUST NOT store auction data on a
+  server. The Ably key MUST stay on the server. The page at `/` MUST stay prerendered and keep
+  working offline once loaded.
 - Everything published is public: code and build variables MUST NOT contain secrets.
 
 Rationale: these are the owner's hosting and usage decisions, and they keep the project free to run
@@ -55,9 +59,10 @@ Rationale: this is a small app for one event, and each extra part is one more th
 
 ## Technical Constraints
 
-- The stack is Next.js with TypeScript in strict mode, managed with npm and built as a static export.
+- The stack is Next.js with TypeScript in strict mode, managed with npm. The page at `/` is
+  static; only what `/v2` needs MAY run on the server.
 - Code, identifiers and file names MUST be in English.
-- Once loaded, the auction MUST keep working without an internet connection until the page is
+- Once loaded, the auction at `/` MUST keep working without an internet connection until the page is
   closed or reloaded.
 - Stack-specific instructions for the agents live in `.claude/kit.md`, which MUST NOT contradict this
   constitution.
@@ -82,4 +87,4 @@ Rationale: this is a small app for one event, and each extra part is one more th
 - Every plan MUST pass the Constitution Check, and every review MUST verify compliance. A violation
   blocks approval unless the plan justifies it and the owner accepts it.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24
+**Version**: 2.0.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24

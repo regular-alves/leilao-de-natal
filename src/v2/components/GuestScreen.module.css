@@ -1,0 +1,203 @@
+/*
+ * For phones from 320 px wide. On 375 × 667, the bid, the time and four buttons fit without
+ * scrolling.
+ */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px 12px;
+}
+
+/* The room takes the focus on entry, only to keep the place in the page: it is not a control. */
+.screen:focus {
+  outline: none;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nameInput {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-panel);
+  color: var(--color-cream);
+  font-size: 22px;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-alert);
+  font-weight: 600;
+}
+
+.enterButton {
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.item,
+.bidLabel,
+.leader,
+.notices {
+  overflow-wrap: anywhere;
+}
+
+/* A very long item name must not push the buttons off the screen. */
+.item {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.item:empty {
+  display: none;
+}
+
+.bidCard {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.bidLabel {
+  max-width: 100%;
+  color: var(--color-red-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.bidValue {
+  /* --chars is the length of the text: longer values get a smaller font, to fit the card. */
+  font-size: min(64px, calc(150cqi / var(--chars)));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.leader {
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.timer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 20px;
+  border-radius: 16px;
+  background: var(--color-panel);
+}
+
+.timeLabel {
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.clock {
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.clock[data-alert] {
+  color: var(--color-alert);
+}
+
+/* Shown above the buttons, with the space reserved so that they do not move under the finger. */
+.notices {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.notices p {
+  margin: 0;
+}
+
+.bidButtons {
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.bidButton {
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 5px solid var(--color-red-dark);
+  border-radius: 16px;
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.bidButtonText {
+  /* As in .bidValue: longer numbers get a smaller font, to fit the button. */
+  display: block;
+  font-size: min(1em, calc(150cqi / var(--chars)));
+  line-height: 1.1;
+}
+
+/* A number broken in two lines can be misread; only "+ R$" may go on the line above. */
+.bidButtonAmount {
+  white-space: nowrap;
+}

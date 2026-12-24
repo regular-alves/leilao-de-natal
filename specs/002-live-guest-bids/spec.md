@@ -1,10 +1,10 @@
 # Feature Specification: Leilão de Natal v2, com lances pelo celular
 
-**Feature Branch**: `002-live-guest-bids` (ainda não criada)
+**Feature Branch**: `002-live-guest-bids`
 
 **Created**: 2026-12-24
 
-**Status**: Draft, para implementação futura
+**Status**: Implementada; falta a validação do dono (T027). Plano em [plan.md](./plan.md)
 
 **Input**: pedido do dono: criar em `/v2` uma segunda versão do leilão, em que os convidados dão lances em tempo real
 pelo celular, usando o Ably (plano gratuito) como canal de mensagens. A versão atual não pode mudar.
@@ -20,17 +20,14 @@ revista com o dono.
 
 ### Conflitos com o projeto atual
 
-A v2 contraria regras em vigor. Resolva estes pontos primeiro:
-
-1. **Constituição** (`.specify/memory/constitution.md`, 1.1.0): o princípio I proíbe código de servidor, serviço externo
-   de dados e sincronização entre aparelhos, e as restrições técnicas exigem export estático e uso sem internet. É
-   preciso uma emenda aprovada pelo dono que abra exceção para a v2 e mantenha as regras para a v1. Ajuste também
-   `.claude/kit.md`.
+1. **Constituição**: resolvido. A versão 1.1.0 proibia servidor, serviço externo e vários aparelhos. O dono aprovou em
+   2026-12-24 a emenda 2.0.0, que abre exceção para `/v2` e mantém as regras da v1. Ela está nesta branch, assim como o
+   ajuste em `.claude/kit.md`.
 2. **`next.config.ts`** usa `output: "export"`, que só gera arquivos estáticos. A rota de token depende da requisição e
    os códigos de sala só existem em tempo de uso, então essa opção precisa sair. A página da v1 deve continuar gerada no
    build e funcionando sem internet depois de aberta. O build deixa de criar `out/`: revise o que depende dessa pasta,
    como o `quickstart.md` da 001.
-3. **Dependência nova**: a SDK do Ably precisa ser justificada no plano (princípio V).
+3. **Dependência nova**: a SDK do Ably, justificada em [research.md](./research.md#2-ably).
 
 ### Estado do código em 2026-12-24
 
@@ -92,7 +89,8 @@ O anfitrião pausa, continua, desfaz um lance e reseta para o próximo item, e o
 
 ### User Story 3 - Recuperar-se de quedas de conexão (Priority: P3)
 
-Convidados e anfitrião sabem quando há problema de conexão, e quem volta recebe a situação atual.
+Convidados e anfitrião sabem quando há problema de conexão, e quem volta recebe a situação atual. O QR code na tela do
+anfitrião, pedido pelo dono em 2026-12-24, facilita a entrada e a volta à sala.
 
 **Why this priority**: celulares bloqueiam a tela e mudam de rede; sem isso, alguém daria lances sem saber que não chegam.
 
@@ -108,6 +106,8 @@ Convidados e anfitrião sabem quando há problema de conexão, e quem volta rece
    reconhecido como a mesma pessoa.
 4. **Given** convidados na sala, **When** o anfitrião sai ou perde a conexão, **Then** os celulares avisam que o anfitrião
    está desconectado e não permitem lances.
+5. **Given** a tela do anfitrião aberta, **When** um convidado aponta a câmera do celular para o QR code, **Then** o celular
+   abre a sala, pedindo o nome.
 
 ---
 
@@ -131,6 +131,7 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - **Toque duplo ou mensagem repetida**: o mesmo toque nunca conta duas vezes.
 - **Relógio errado no celular**: a contagem mostrada não depende de o relógio do celular estar certo.
 - **Anfitrião em segundo plano ou suspenso**: o tempo real decorrido conta, como na v1.
+- **Anfitrião sem rede**: a contagem pausa sozinha, para o item não ser arrematado enquanto ninguém consegue dar lances.
 - **Sala inexistente ou sem anfitrião**: o celular avisa que aguarda o anfitrião; não mostra um leilão vazio.
 - **Dois anfitriões na mesma sala**: a segunda aba avisa que a sala já está sendo conduzida e não assume o controle.
 - **Dois convidados com o mesmo nome**: são pessoas diferentes para o sistema.
@@ -185,6 +186,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 **Sala e conexão**
 
 - **FR-020**: A tela do anfitrião MUST mostrar o código, o endereço completo da sala e o número de convidados conectados.
+- **FR-025**: A tela do anfitrião MUST mostrar um QR code que abre a tela do convidado daquela sala. Ele MUST ser gerado no
+  navegador, sem enviar o endereço a outro serviço, e ficar maior com o leilão parado do que durante a disputa.
 - **FR-021**: O convidado MUST informar um nome para entrar. O nome e um identificador aleatório ficam salvos no celular; o
   identificador, e não o nome, é o `clientId`.
 - **FR-022**: Quem entra ou se reconecta MUST receber o estado completo em até 3 segundos.
@@ -209,7 +212,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - **SC-002**: Em uma rede doméstica comum, um lance aceito aparece em todas as telas em até 1 segundo.
 - **SC-003**: Em 100% dos testes com lances simultâneos, todas as telas terminam com o mesmo lance e o mesmo líder.
 - **SC-004**: O tempo mostrado nos celulares difere do tempo do anfitrião em no máximo 1 segundo.
-- **SC-005**: Uma festa com 30 convidados e 500 lances consome menos de 1% da cota mensal do plano gratuito.
+- **SC-005**: Uma festa com 30 convidados e 500 lances consome menos de 1% das mensagens mensais do plano gratuito e menos
+  de 10% dos usuários ativos no mês.
 - **SC-006**: A busca pelo valor da chave nos arquivos enviados ao navegador não encontra nada.
 - **SC-007**: Todos os testes da v1 passam sem alteração.
 
@@ -218,6 +222,7 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 **Limites do plano gratuito**, consultados em 2026-12-24 ([limites](https://ably.com/docs/platform/pricing/limits),
 [contagem](https://ably.com/docs/platform/pricing/message-counting)); confira de novo ao implementar:
 
+- 500 usuários ativos por mês, contados por `clientId` ([plano gratuito](https://ably.com/docs/platform/pricing/free)).
 - 6 milhões de mensagens por mês, 500 conexões, 500 canais e 200 membros de presença por canal.
 - 500 mensagens por segundo na conta; 50 publicações por segundo por canal.
 - Cada publicação conta uma vez, mais uma por assinante que a recebe. Presença também conta.
@@ -237,8 +242,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - Regras em TypeScript puro, com testes antes do código e relógio simulado. Nos testes, substitua o Ably por um canal
   falso; a suíte não deve usar a rede nem a chave real.
 
-**Ambiente**: `.env.local` já é ignorado pelo git, pela regra `.env*.local`. O arquivo `.env.example` ainda não existe. O
-dono coloca o valor real no `.env.local` e nas variáveis de ambiente do projeto na Vercel.
+**Ambiente**: `.env.local` já é ignorado pelo git, pela regra `.env*.local`. O arquivo `.env.example` traz a linha
+de exemplo. O dono coloca o valor real no `.env.local` e nas variáveis de ambiente do projeto na Vercel.
 
 ## Assumptions
 
@@ -254,11 +259,10 @@ Escolhas feitas ao escrever a spec, por não constarem do pedido:
   permissão em `leilao:*`, alguém com conhecimento técnico poderia forjar mensagens ou gastar a cota. É aceitável em uma
   festa; para uso público, seriam necessárias permissões diferentes para anfitrião e convidado, emitidas pelo servidor.
 - **Visual** igual ao da v1: cores, fontes e festão. Não há protótipo da tela de celular.
-- **Fora do escopo**: login, pagamento, histórico, várias salas por anfitrião, banco de dados, QR code e notificações.
+- **Fora do escopo**: login, pagamento, histórico, várias salas por anfitrião, banco de dados e notificações.
 
 ## Como começar
 
 1. Confirme que a 001 foi concluída e está na `main`.
-2. Peça ao dono a aprovação da emenda à constituição.
-3. Crie a branch `002-live-guest-bids` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
-4. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-plan` e `/kit:speckit-tasks`.
+2. Atualize a branch `002-live-guest-bids` com a `main` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
+3. Revise as [Assumptions](#assumptions) com o dono e siga [tasks.md](./tasks.md), com `/kit:ciclo-story`.

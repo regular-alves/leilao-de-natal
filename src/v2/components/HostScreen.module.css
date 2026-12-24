@@ -1,0 +1,286 @@
+/* For a TV or notebook from 1280 × 720, where everything fits without scrolling. */
+.room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  column-gap: 16px;
+  min-width: 0;
+}
+
+.room p {
+  margin: 0;
+}
+
+.roomCode {
+  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.address {
+  color: var(--color-cream);
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.path {
+  white-space: nowrap;
+}
+
+.guests {
+  color: var(--color-muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/*
+ * Beside the title even with the long address of a preview, which then takes a few lines: a line
+ * of its own would push the controls below 720 px.
+ */
+@media (min-width: 1280px) {
+  .room {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+  }
+
+  .roomCode,
+  .guests {
+    white-space: nowrap;
+  }
+
+  .address {
+    min-width: 0;
+  }
+
+  .screen {
+    position: relative;
+  }
+
+  /*
+   * In the space below the header, taking no height: with the long address, a line of its own
+   * would push the screen beyond 720 px.
+   */
+  .screen > .error {
+    position: absolute;
+    inset: -20px 40px auto;
+    line-height: 20px;
+  }
+}
+
+.screen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 24px;
+  padding: 0 40px 24px;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-alert);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Above the settings, aligned with their panels. */
+.settingsError {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/*
+ * A column of its own: when the code changes size, only the width of the bid, beside it, changes,
+ * and the controls stay where they are.
+ */
+.qrCode {
+  flex: none;
+  align-self: flex-start;
+}
+
+.qrCode svg {
+  display: block;
+  border-radius: 12px;
+}
+
+.bidding {
+  flex: 999 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.itemField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.itemInput {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-panel);
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+/* The browser's default grey is too faint on the panel; Firefox also dims it. */
+.itemInput::placeholder {
+  color: var(--color-border);
+  opacity: 1;
+}
+
+.bidCard {
+  container-type: inline-size;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 300px;
+  padding: 24px 32px;
+  border-radius: 24px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.bidLabel,
+.leader,
+.caption {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.bidLabel {
+  color: var(--color-red-text);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.bidValue {
+  /* --chars is the length of the text: longer values get a smaller font, to fit the card. */
+  font-size: min(clamp(64px, 13vw, 180px), calc(150cqi / var(--chars)));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.leader {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* A very long item name must not push the screen beyond its height. */
+.caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: 22px;
+}
+
+.controls {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Grows to fill the column, leaving room for the buttons below it. */
+.timerPanel {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--color-panel);
+}
+
+.timeLabel {
+  color: var(--color-muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.clock {
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 104px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.clock[data-alert] {
+  color: var(--color-alert);
+}
+
+.track {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-background);
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-gold);
+}
+
+.mainButton {
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.secondaryButton {
+  min-height: 56px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-cream);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resetNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: center;
+}
