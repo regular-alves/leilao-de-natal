@@ -51,6 +51,9 @@ const click = (name: string) => {
 const rename = (name: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: "Item em leilão" }), { target: { value: name } });
 const bid = () => screen.getByTestId("current-bid");
+/** A paragraph by its whole text, even when parts of it are in other elements. */
+const paragraph = (text: string) => (_: string, element: Element | null) =>
+  element?.tagName === "P" && element.textContent === text;
 const clock = () => screen.getByRole("timer");
 
 describe("room", () => {
@@ -59,8 +62,17 @@ describe("room", () => {
 
     expect(screen.getByRole("heading", { name: "Leilão de Natal" })).toBeInTheDocument();
     expect(screen.getByText("Sala AB3K")).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/v2/sala/AB3K`)).toBeInTheDocument();
+    expect(screen.getByText(paragraph(`${window.location.origin}/v2/sala/AB3K`))).toBeInTheDocument();
     expect(screen.getByText("Nenhum convidado")).toBeInTheDocument();
+  });
+
+  it("breaks a long address before the path, never inside the code", () => {
+    open();
+
+    const path = screen.getByText("/v2/sala/AB3K");
+
+    expect(path.previousSibling?.nodeName).toBe("WBR");
+    expect(path.parentElement?.textContent).toBe(`${window.location.origin}/v2/sala/AB3K`);
   });
 
   it("counts the guests", () => {

@@ -84,7 +84,10 @@ describe("US1: auction with bids from the phones", () => {
     const sala = push.mock.calls[0][0].replace("/v2/host/", "");
     const host = openHost(sala);
     expect(host.screen.getByText(`Sala ${sala}`)).toBeInTheDocument();
-    expect(host.screen.getByText(`${window.location.origin}/v2/sala/${sala}`)).toBeInTheDocument();
+    const address = `${window.location.origin}/v2/sala/${sala}`;
+    expect(
+      host.screen.getByText((_, element) => element?.tagName === "P" && element.textContent === address),
+    ).toBeInTheDocument();
   });
 
   it("2. shows the auction to who enters and counts the guests on the host", () => {

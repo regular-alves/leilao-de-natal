@@ -26,6 +26,10 @@
   overflow-wrap: anywhere;
 }
 
+.path {
+  white-space: nowrap;
+}
+
 .guests {
   color: var(--color-muted);
   font-size: 18px;

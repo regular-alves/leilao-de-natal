@@ -25,15 +25,21 @@ function guestCountText(count: number): string {
   return count === 1 ? "1 convidado" : `${count} convidados`;
 }
 
+const guestPath = (room: string) => `/v2/sala/${room}`;
 // Only rendered in the browser, where the address is known.
-const guestAddress = (room: string) => `${window.location.origin}/v2/sala/${room}`;
+const guestAddress = (room: string) => `${window.location.origin}${guestPath(room)}`;
 
 /** What a guest needs to get in, in the header of both screens of the host. */
 export function RoomInfo({ room, guestCount }: { room: string; guestCount: number }) {
   return (
     <div className={styles.room}>
       <p className={styles.roomCode}>Sala {room}</p>
-      <p className={styles.address}>{guestAddress(room)}</p>
+      {/* When it does not fit in a line, it breaks before the path: a code in two lines is hard to type. */}
+      <p className={styles.address}>
+        {window.location.origin}
+        <wbr />
+        <span className={styles.path}>{guestPath(room)}</span>
+      </p>
       <p className={styles.guests}>{guestCountText(guestCount)}</p>
     </div>
   );
