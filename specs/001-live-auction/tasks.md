@@ -70,7 +70,7 @@ configuração e estilo visual dispensam teste.
 
 **Independent Test**: cenário 2 do `quickstart.md`
 
-- [ ] T014 [US2] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: `undo` remove o último lance sem mudar `timer`, não tem efeito sem lances e é recusado em `ended` ou com o tempo já vencido; `reset` funciona em qualquer situação, limpa nome e lances, volta a `idle` e não muda `settings`. Cobrir também o fim sem lances depois de desfazer todos
+- [X] T014 [US2] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: `undo` remove o último lance sem mudar `timer`, não tem efeito sem lances e é recusado em `ended` ou com o tempo já vencido; `reset` funciona em qualquer situação, limpa nome e lances, volta a `idle` e não muda `settings`. Cobrir também o fim sem lances depois de desfazer todos
 - [ ] T015 [US2] TDD em `src/components/AuctionApp.test.tsx`, `src/components/AuctionScreen.tsx` e `src/components/AuctionScreen.module.css`: botões "Desfazer" (indisponível sem lances ou no encerramento) e "Resetar leilão" (sempre disponível, sem confirmação), com o aviso "Apaga o item e o lance atual." visível e associado por `aria-describedby`. Testar os cinco cenários de aceitação da US2 e conferir que 1280 × 720 continua sem rolagem para item, lance e tempo
 
 **Checkpoint**: vários itens podem ser leiloados em sequência

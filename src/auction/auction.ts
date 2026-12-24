@@ -25,6 +25,8 @@ export type AuctionAction = { now: number } & (
   | { type: "pause" }
   | { type: "rename"; name: string }
   | { type: "bid"; value: number }
+  | { type: "undo" }
+  | { type: "reset" }
 );
 
 export function createInitialState(settings: Settings): AppState {
@@ -75,5 +77,10 @@ export function auctionReducer(previous: AppState, action: AuctionAction): AppSt
         bids: [...state.auction.bids, action.value],
         timer: { status: "running", endsAt: now + totalMs },
       });
+    case "undo":
+      if (timer.status === "ended" || state.auction.bids.length === 0) return state;
+      return withAuction(state, now, { bids: state.auction.bids.slice(0, -1) });
+    case "reset":
+      return { ...createInitialState(state.settings), now };
   }
 }

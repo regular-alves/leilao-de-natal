@@ -144,3 +144,76 @@ describe("bid", () => {
     expect(state.auction.timer).toEqual({ status: "ended" });
   });
 });
+
+describe("undo", () => {
+  const bid = (value: number, now: number): AuctionAction => ({ type: "bid", value, now });
+  const undo = (now: number): AuctionAction => ({ type: "undo", now });
+
+  it("removes the last bid, one at a time", () => {
+    const once = run(bid(10, START), bid(50, START), undo(START));
+    expect(once.auction.bids).toEqual([10]);
+    expect(auctionReducer(once, undo(START)).auction.bids).toEqual([]);
+  });
+
+  it("does not restart or stop the running countdown", () => {
+    const state = run(bid(10, START), undo(START + 25_000));
+    expect(state.auction.timer).toEqual({ status: "running", endsAt: START + 60_000 });
+    expect(state.now).toBe(START + 25_000);
+  });
+
+  it("keeps the auction paused at the same time", () => {
+    const state = run(bid(10, START), { type: "pause", now: START + 20_000 }, undo(START + 90_000));
+    expect(state.auction.bids).toEqual([]);
+    expect(state.auction.timer).toEqual({ status: "paused", remainingMs: 40_000 });
+  });
+
+  it("has no effect without bids", () => {
+    const state = run(start, undo(START + 1_000));
+    expect(state.auction.bids).toEqual([]);
+    expect(state.auction.timer).toEqual({ status: "running", endsAt: START + 60_000 });
+  });
+
+  it("is refused after the end", () => {
+    const state = run(bid(10, START), { type: "tick", now: START + 60_000 }, undo(START + 60_100));
+    expect(state.auction.bids).toEqual([10]);
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+
+  it("is refused when the time is up and no tick has run yet", () => {
+    const state = run(bid(10, START), undo(START + 60_000));
+    expect(state.auction.bids).toEqual([10]);
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+
+  it("lets the auction end without bids after all are undone", () => {
+    const state = run(bid(10, START), undo(START + 1_000), { type: "tick", now: START + 60_000 });
+    expect(state.auction.bids).toEqual([]);
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+});
+
+describe("reset", () => {
+  const named: AuctionAction = { type: "rename", name: "Panetone", now: START };
+  const bid: AuctionAction = { type: "bid", value: 10, now: START };
+  const cleared = { itemName: "", bids: [], timer: { status: "idle" } };
+
+  it.each<[string, AuctionAction[]]>([
+    ["idle", [named]],
+    ["running", [named, bid]],
+    ["paused", [named, bid, { type: "pause", now: START + 20_000 }]],
+    ["ended", [named, bid, { type: "tick", now: START + 60_000 }]],
+  ])("clears the auction from %s", (_, actions) => {
+    const state = run(...actions, { type: "reset", now: START + 70_000 });
+    expect(state.auction).toEqual(cleared);
+    expect(state.now).toBe(START + 70_000);
+  });
+
+  it("keeps the settings", () => {
+    const settings = { bidValues: [1, 2], totalSeconds: 150 };
+    const state = [bid, { type: "reset", now: START } as const].reduce(
+      auctionReducer,
+      createInitialState(settings),
+    );
+    expect(state.settings).toEqual(settings);
+  });
+});
