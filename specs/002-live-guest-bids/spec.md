@@ -178,7 +178,7 @@ O anfitrião define os incrementos dos lances e o tempo da contagem, como na v1.
 - **FR-013**: A tela do anfitrião MUST ser a única a decidir o estado do leilão. Os celulares só enviam pedidos de lance
   e mostram o estado recebido.
 - **FR-014**: Um lance MUST ser aceito só com a contagem rodando e se o lance atual ainda for o que o convidado via ao
-  tocar. O lance aceito soma o valor do botão, torna o convidado líder e reinicia a contagem.
+  tocar. O lance aceito soma o incremento do botão, torna o convidado líder e reinicia a contagem.
 - **FR-015**: O convidado MUST saber se o lance foi aceito ou recusado e, na recusa, o motivo.
 - **FR-016**: O encerramento MUST mostrar "Arrematado por [nome]!" ou "Encerrado sem lances" em todas as telas.
 - **FR-017**: O anfitrião MUST poder editar o item, iniciar, pausar, continuar, desfazer e resetar. Item, tempo, desfazer e
@@ -204,7 +204,7 @@ O anfitrião define os incrementos dos lances e o tempo da contagem, como na v1.
 
 - **Sala**: código curto, um anfitrião e os convidados conectados. Existe enquanto o anfitrião a mantém aberta.
 - **Convidado**: identificador aleatório e nome.
-- **Pedido de lance**: identificador único do pedido, convidado, valor do botão e lance atual visto ao tocar.
+- **Pedido de lance**: identificador único do pedido, convidado, incremento do botão e lance atual visto ao tocar.
 - **Estado do leilão**: item, lance atual, líder, situação, tempo restante e valores disponíveis. É publicado pelo
   anfitrião por inteiro, com um número de versão, para que as telas descartem estados antigos.
 

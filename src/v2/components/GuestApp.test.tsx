@@ -225,6 +225,23 @@ describe("auction", () => {
     expect(host.bids[0].request.requestId).not.toBe(host.bids[1].request.requestId);
   });
 
+  it("sends nothing if the bid changed before the button could show it", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+
+    act(() => {
+      host.publish({ version: 2, turn: 2, bid: 25 });
+      // The screen is only updated at the end of `act`.
+      fireEvent.click(bidButton(30));
+    });
+    advance();
+
+    expect(host.bids).toEqual([]);
+    expect(notices()).toHaveTextContent("O leilão mudou antes do seu lance.");
+    expect(bidButton(35)).toBeEnabled();
+  });
+
   it("tells that the bid was accepted and who is ahead", () => {
     const host = addHost();
     enter();

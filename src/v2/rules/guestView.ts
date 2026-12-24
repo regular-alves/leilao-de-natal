@@ -25,7 +25,8 @@ export type GuestAction = { now: number } & (
   | { type: "status"; status: ConnectionStatus }
   | { type: "hostPresent"; present: boolean }
   | { type: "state"; state: RoomState }
-  | { type: "send"; requestId: string }
+  /** `seen` is the auction on the screen, which may be older than `room` for an instant. */
+  | { type: "send"; requestId: string; seen: Pick<RoomState, "turn" | "session"> }
 );
 
 export function createGuestView(guestId: string): GuestView {
@@ -108,6 +109,9 @@ export function guestViewReducer(view: GuestView, action: GuestAction): GuestVie
       const next = { ...view, now };
       if (!canBid(next)) return view;
       const { turn, session } = next.room!;
+      if (action.seen.turn !== turn || action.seen.session !== session) {
+        return { ...next, notice: { result: "refused", turn, session } };
+      }
       return { ...next, notice: null, pending: { requestId: action.requestId, turn, session, sentAt: now } };
     }
   }
