@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId, useRef } from "react";
+import { mainButtonText } from "../../auction/view";
 import { formatBRL, formatClock } from "../../format/format";
 import { type HostAuction, toRoomState } from "../rules/hostAuction";
 import { ALERT_MS } from "../rules/alert";
@@ -13,6 +14,9 @@ type Props = {
   error: string | null;
   onRename: (name: string) => void;
   onStart: () => void;
+  onPause: () => void;
+  onUndo: () => void;
+  onReset: () => void;
 };
 
 function guestCountText(count: number): string {
@@ -20,12 +24,22 @@ function guestCountText(count: number): string {
   return count === 1 ? "1 convidado" : `${count} convidados`;
 }
 
-export function HostScreen({ auction, room, guestCount, error, onRename, onStart }: Props) {
+export function HostScreen(props: Props) {
+  const { auction, room, guestCount, error, onRename, onStart, onPause, onUndo, onReset } = props;
+  const mainButton = useRef<HTMLButtonElement>(null);
+  const resetNoteId = useId();
   // What the guests see, at the time of the last action. Session and version only matter to them.
   const state = toRoomState(auction, "", 0, auction.now);
   const { status, remainingMs } = state.timer;
   const bid = formatBRL(state.bid);
   const leading = leaderText(state);
+  const ended = status === "ended";
+
+  function undo() {
+    // Without bids, "Desfazer" becomes unavailable and would leave the focus nowhere.
+    if (auction.bids.length === 1) mainButton.current?.focus();
+    onUndo();
+  }
 
   return (
     <>
@@ -82,9 +96,31 @@ export function HostScreen({ auction, room, guestCount, error, onRename, onStart
               <div className={styles.fill} style={{ width: `${(remainingMs / (state.totalSeconds * 1000)) * 100}%` }} />
             </div>
           </div>
-          <button type="button" className={styles.mainButton} disabled={status !== "idle"} onClick={onStart}>
-            Iniciar leilão
+          <button
+            ref={mainButton}
+            type="button"
+            className={styles.mainButton}
+            disabled={ended}
+            onClick={status === "running" ? onPause : onStart}
+          >
+            {mainButtonText(auction.timer)}
           </button>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={ended || auction.bids.length === 0}
+            onClick={undo}
+          >
+            Desfazer
+          </button>
+          <div className={styles.reset}>
+            <button type="button" className={styles.secondaryButton} aria-describedby={resetNoteId} onClick={onReset}>
+              Resetar leilão
+            </button>
+            <p id={resetNoteId} className={styles.resetNote}>
+              Apaga o item e o lance atual.
+            </p>
+          </div>
         </aside>
       </main>
     </>

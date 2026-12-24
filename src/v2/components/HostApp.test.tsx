@@ -138,7 +138,7 @@ describe("auction", () => {
 
     expect(guest.last().timer).toEqual({ status: "running", remainingMs: 60_000 });
     expect(screen.getByText("Tempo restante")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
     advance(15_000);
     expect(clock()).toHaveTextContent("00:45");
   });
@@ -217,6 +217,144 @@ describe("auction", () => {
     advance(30_000);
 
     expect(guest.states).toHaveLength(published);
+  });
+});
+
+describe("controls", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  // True when the page asks the browser to confirm before reloading or closing.
+  const asksToLeave = () => !fireEvent(window, new Event("beforeunload", { cancelable: true }));
+
+  /** Running for 10 s, with R$ 10 of Ana and then R$ 5 more. */
+  function dispute() {
+    open();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    guest.bid(10, "r1");
+    guest.bid(5, "r2");
+    advance(10_000);
+    return guest;
+  }
+
+  it("shows the buttons of v1, with nothing to undo before the first bid", () => {
+    open();
+
+    expect(button("Iniciar leilão")).toBeEnabled();
+    expect(button("Desfazer")).toBeDisabled();
+    expect(button("Resetar leilão")).toBeEnabled();
+    expect(button("Resetar leilão")).toHaveAccessibleDescription("Apaga o item e o lance atual.");
+    expect(screen.getAllByRole("button").map((each) => each.textContent)).toEqual([
+      "Iniciar leilão",
+      "Desfazer",
+      "Resetar leilão",
+    ]);
+  });
+
+  it("pauses and resumes, publishing at once", () => {
+    const guest = dispute();
+
+    click("Pausar");
+
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    expect(guest.last().timer).toEqual({ status: "paused", remainingMs: expect.closeTo(50_000, -2) });
+    const stopped = clock().textContent;
+    advance(30_000);
+    expect(clock()).toHaveTextContent(stopped!);
+
+    click("Continuar");
+
+    expect(guest.last().timer.status).toBe("running");
+    expect(button("Pausar")).toBeEnabled();
+    advance(5_000);
+    expect(clock()).toHaveTextContent("00:45");
+  });
+
+  it("undoes the last bid, without changing the time", () => {
+    const guest = dispute();
+
+    click("Desfazer");
+
+    expect(bid()).toHaveTextContent("R$ 10");
+    expect(clock()).toHaveTextContent("00:50");
+    expect(guest.last()).toMatchObject({ bid: 10, leader: { name: "Ana" } });
+    expect(guest.last().timer).toEqual({ status: "running", remainingMs: expect.closeTo(50_000, -2) });
+  });
+
+  it("resets to the next item, keeping the guests", () => {
+    const guest = dispute();
+    rename("Cesta");
+
+    click("Resetar leilão");
+
+    expect(screen.getByRole("textbox", { name: "Item em leilão" })).toHaveValue("");
+    expect(bid()).toHaveTextContent("R$ 0");
+    expect(screen.getByText("Ainda sem lances")).toBeInTheDocument();
+    expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("01:00");
+    expect(screen.getByText("1 convidado")).toBeInTheDocument();
+    expect(guest.last()).toMatchObject({ bid: 0, leader: null, itemName: "", timer: { status: "idle" } });
+  });
+
+  it("after the end, only resets", () => {
+    dispute();
+
+    advance(60_000);
+
+    expect(button("Iniciar leilão")).toBeDisabled();
+    expect(button("Desfazer")).toBeDisabled();
+    expect(button("Resetar leilão")).toBeEnabled();
+  });
+
+  it("keeps the focus on the main button while its text changes", () => {
+    open();
+    const main = button("Iniciar leilão");
+    main.focus();
+
+    click("Iniciar leilão");
+    expect(button("Pausar")).toBe(main);
+    expect(main).toHaveFocus();
+
+    click("Pausar");
+    expect(button("Continuar")).toBe(main);
+    expect(main).toHaveFocus();
+  });
+
+  it("moves the focus to the main button when there is nothing else to undo", () => {
+    dispute();
+    button("Desfazer").focus();
+
+    click("Desfazer");
+    expect(button("Desfazer")).toHaveFocus();
+
+    click("Desfazer");
+    expect(button("Desfazer")).toBeDisabled();
+    expect(button("Pausar")).toHaveFocus();
+  });
+
+  it("asks to confirm leaving only with a bid", () => {
+    open();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    expect(asksToLeave()).toBe(false);
+
+    guest.bid(10);
+    expect(asksToLeave()).toBe(true);
+    advance(60_000);
+    expect(asksToLeave()).toBe(true);
+
+    click("Resetar leilão");
+    expect(asksToLeave()).toBe(false);
+  });
+
+  it("does not ask after the only bid is undone", () => {
+    open();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    guest.bid(10);
+
+    click("Desfazer");
+
+    expect(asksToLeave()).toBe(false);
   });
 });
 

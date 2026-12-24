@@ -95,6 +95,16 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
   const tick = useCallback(() => dispatch({ type: "tick", now: Date.now() }), [dispatch]);
   useClock(auction.timer.status === "running", tick);
 
+  const hasBid = auction.bids.length > 0;
+
+  // With a bid, the browser asks before reloading or closing the page.
+  useEffect(() => {
+    if (!hasBid) return;
+    const askToConfirm = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", askToConfirm);
+    return () => window.removeEventListener("beforeunload", askToConfirm);
+  }, [hasBid]);
+
   if (occupied) {
     return (
       <>
@@ -114,6 +124,9 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       error={status === "denied" ? DENIED_TEXT : null}
       onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
       onStart={() => dispatch({ type: "start", now: Date.now() })}
+      onPause={() => dispatch({ type: "pause", now: Date.now() })}
+      onUndo={() => dispatch({ type: "undo", now: Date.now() })}
+      onReset={() => dispatch({ type: "reset", now: Date.now() })}
     />
   );
 }
