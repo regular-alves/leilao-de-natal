@@ -16,9 +16,13 @@ export type ConnectionStatus = "connecting" | "connected" | "offline" | "denied"
 export type HostEvents = {
   onStatus(status: ConnectionStatus): void;
   /**
-   * Reported once, after looking for a host already in the room. With `true`, this channel does
-   * not take over: it receives nothing from the guests and publishes nothing. With `false`, the
-   * screen must publish the state, for the guests who were waiting.
+   * Reported after looking for a host in the room: on entering it and each time the connection
+   * comes back. With `false`, the room is this channel's and the screen must publish the state,
+   * for the guests who were waiting. With `true`, another host conducts the room: this channel
+   * receives nothing more from the guests and publishes nothing.
+   *
+   * The room is taken only if no host is in it. A host who finds, back from a drop, that another
+   * one took it meanwhile gives it up: between the two, the last to take it keeps it.
    */
   onOtherHost(present: boolean): void;
   onBid(bid: BidRequest, clientId: string): void;
@@ -27,7 +31,10 @@ export type HostEvents = {
 };
 
 export type HostChannel = {
-  /** Discarded, not queued, without connection. The screen publishes again when it is back. */
+  /**
+   * Discarded, not queued, without connection, and after it until `onOtherHost(false)`, when the
+   * screen publishes again.
+   */
   publishState(state: RoomState): void;
   close(): void;
 };

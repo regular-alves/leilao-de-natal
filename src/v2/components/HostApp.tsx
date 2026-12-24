@@ -7,7 +7,7 @@ import type { ConnectionStatus, RoomConnector } from "../room/channel";
 import { createHostAuction, type HostAction, hostAuctionReducer, toRoomState } from "../rules/hostAuction";
 import { parseRoomCode } from "../rules/roomCode";
 import { DENIED_TEXT } from "../rules/roomTexts";
-import { loadHostId, randomUuid } from "../storage";
+import { claimHostId, randomUuid } from "../storage";
 import styles from "./CreateRoom.module.css";
 import { Header } from "./Header";
 import { useHydrated, useRefReducer } from "./hooks";
@@ -17,6 +17,8 @@ import { useClock } from "./useClock";
 
 /** Minimum time before a publication that can wait: the item being typed and the requests. */
 const PUBLISH_INTERVAL_MS = 300;
+
+const OFFLINE_TEXT = "Sem conexão. A contagem foi pausada.";
 
 type Props = {
   /** The code as typed in the address. */
@@ -35,11 +37,12 @@ export function HostApp({ sala, connector = ablyConnector }: Props) {
 type Publisher = { now: () => void; soon: () => void };
 
 function Host({ room, connector }: { room: string; connector: RoomConnector }) {
-  const [hostId] = useState(loadHostId);
   const [auction, apply, read] = useRefReducer(hostAuctionReducer, () => createHostAuction(DEFAULT_SETTINGS));
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [occupied, setOccupied] = useState(false);
   const [guestCount, setGuestCount] = useState(0);
+  // Each attempt to conduct the room opens a new channel.
+  const [attempt, setAttempt] = useState(0);
   const publisher = useRef<Publisher | null>(null);
 
   // Publishes what changed. The passage of time alone publishes nothing.
@@ -70,14 +73,19 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       waiting ??= setTimeout(publishNow, Math.max(publishedAt + PUBLISH_INTERVAL_MS - Date.now(), 0));
     }
 
-    const channel = connector.host(room, hostId, {
+    // Nobody can bid on a room without connection or conducted elsewhere.
+    const pause = () => dispatch({ type: "pause", now: Date.now() });
+
+    const host = claimHostId();
+    const channel = connector.host(room, host.id, {
       onStatus(status) {
         setStatus(status);
-        if (status === "connected") publishNow();
+        if (status !== "connected") pause();
       },
       onOtherHost(present) {
         setOccupied(present);
-        if (!present) publishNow();
+        if (present) pause();
+        else publishNow();
       },
       onBid: (request, guestId) => dispatch({ type: "bid", request, guestId, now: Date.now() }),
       onSync: publishSoon,
@@ -89,8 +97,9 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       publisher.current = null;
       clearTimeout(waiting);
       channel.close();
+      host.release();
     };
-  }, [room, hostId, connector, read, dispatch]);
+  }, [room, connector, attempt, read, dispatch]);
 
   const tick = useCallback(() => dispatch({ type: "tick", now: Date.now() }), [dispatch]);
   useClock(auction.timer.status === "running", tick);
@@ -111,6 +120,9 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
         <Header />
         <main className={styles.screen}>
           <p role="alert">Esta sala já está sendo conduzida em outra aba ou aparelho.</p>
+          <button type="button" className={styles.createButton} onClick={() => setAttempt(attempt + 1)}>
+            Tentar de novo
+          </button>
         </main>
       </>
     );
@@ -121,7 +133,8 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       auction={auction}
       room={room}
       guestCount={guestCount}
-      error={status === "denied" ? DENIED_TEXT : null}
+      error={status === "denied" ? DENIED_TEXT : status === "offline" ? OFFLINE_TEXT : null}
+      disconnected={status === "denied" || status === "offline"}
       onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
       onStart={() => dispatch({ type: "start", now: Date.now() })}
       onPause={() => dispatch({ type: "pause", now: Date.now() })}

@@ -12,6 +12,8 @@ type Props = {
   room: string;
   guestCount: number;
   error: string | null;
+  /** Without connection, nobody can bid: the countdown cannot be started. */
+  disconnected: boolean;
   onRename: (name: string) => void;
   onStart: () => void;
   onPause: () => void;
@@ -25,7 +27,7 @@ function guestCountText(count: number): string {
 }
 
 export function HostScreen(props: Props) {
-  const { auction, room, guestCount, error, onRename, onStart, onPause, onUndo, onReset } = props;
+  const { auction, room, guestCount, error, disconnected, onRename, onStart, onPause, onUndo, onReset } = props;
   const mainButton = useRef<HTMLButtonElement>(null);
   const resetNoteId = useId();
   // What the guests see, at the time of the last action. Session and version only matter to them.
@@ -100,7 +102,7 @@ export function HostScreen(props: Props) {
             ref={mainButton}
             type="button"
             className={styles.mainButton}
-            disabled={ended}
+            disabled={ended || disconnected}
             onClick={status === "running" ? onPause : onStart}
           >
             {mainButtonText(auction.timer)}

@@ -8,6 +8,7 @@
 | Identificador do convidado | `guest-` e um UUID; é o `clientId` | `localStorage`, `leilao-v2:guest-id` |
 | Nome do convidado | De 1 a 20 caracteres, sem espaços nas pontas; pode se repetir | `localStorage`, `leilao-v2:guest-name` |
 | Identificador do anfitrião | `host-` e um UUID; um por aba | `sessionStorage`, `leilao-v2:host-id` |
+| Aba em uso | Presente enquanto a página está aberta; uma cópia da aba a encontra e cria outro identificador | `sessionStorage`, `leilao-v2:host-open` |
 | Ajustes | `{ bidValues, totalSeconds }`, com regras e padrões da 001 | `localStorage`, `leilao-v2:settings` |
 
 Conteúdo salvo ausente ou inválido volta ao padrão. Sem acesso ao armazenamento, os dados valem até recarregar.

@@ -190,7 +190,44 @@ describe("fake room", () => {
     flush();
 
     expect(ana.events.onHostPresent).toHaveBeenLastCalledWith(true);
-    expect(tv.events.onOtherHost).toHaveBeenCalledTimes(1);
+    expect(tv.events.onOtherHost.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it("publishes for a host that is back only after it looked for another one", () => {
+    const tv = host();
+    const ana = guest();
+    flush();
+    tv.events.onStatus.mockImplementation(() => tv.channel.publishState(state));
+
+    room.drop("host-1");
+    flush();
+    room.restore("host-1");
+    flush();
+
+    expect(ana.events.onState).not.toHaveBeenCalled();
+    tv.channel.publishState(state);
+    flush();
+    expect(ana.events.onState).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the room from a host that comes back after another one entered", () => {
+    const first = host("host-1");
+    const ana = guest();
+    flush();
+    room.drop("host-1");
+    flush();
+    const second = host("host-2");
+    flush();
+    expect(second.events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+
+    room.restore("host-1");
+    flush();
+    first.channel.publishState(state);
+    flush();
+
+    expect(first.events.onOtherHost).toHaveBeenLastCalledWith(true);
+    expect(second.events.onOtherHost).toHaveBeenCalledTimes(1);
+    expect(ana.events.onState).not.toHaveBeenCalled();
   });
 
   it("delays the messages", () => {

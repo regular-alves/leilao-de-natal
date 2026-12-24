@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const GUEST_ID = new RegExp(`^guest-${UUID}$`);
@@ -96,6 +96,75 @@ it("keeps the host id only in the tab and the guest id in the device", () => {
 
   expect(localStorage.getItem("leilao-v2:host-id")).toBeNull();
   expect(sessionStorage.getItem("leilao-v2:guest-id")).toBeNull();
+});
+
+describe("host id of the tab", () => {
+  const pageHide = () => window.dispatchEvent(new PageTransitionEvent("pagehide"));
+  // A claim left open would keep watching the page during the next test.
+  const claims: (() => void)[] = [];
+  const claim = () => {
+    const claimed = storage.claimHostId();
+    claims.push(claimed.release);
+    return claimed;
+  };
+  afterEach(() => claims.splice(0).forEach((release) => release()));
+
+  it("is kept after a reload, which leaves the page first", async () => {
+    const { id } = claim();
+    expect(id).toMatch(HOST_ID);
+
+    pageHide();
+    storage = await reload();
+
+    expect(claim().id).toBe(id);
+  });
+
+  it("is another one in a copy of the tab, made while the page is open", async () => {
+    const { id } = claim();
+
+    // The duplicated tab starts with a copy of this storage.
+    storage = await reload();
+    const copy = claim();
+
+    expect(copy.id).toMatch(HOST_ID);
+    expect(copy.id).not.toBe(id);
+  });
+
+  it("is kept after being released", () => {
+    const first = claim();
+    first.release();
+
+    const second = claim();
+
+    expect(second.id).toBe(first.id);
+  });
+
+  it("is in use again when the browser shows the page it kept", async () => {
+    const { id } = claim();
+
+    pageHide();
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    storage = await reload();
+
+    expect(claim().id).not.toBe(id);
+  });
+
+  it("stops watching the page once released", () => {
+    const { release } = claim();
+    release();
+
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+
+    expect(sessionStorage.getItem("leilao-v2:host-open")).toBeNull();
+  });
+
+  it("can be released without access to the storage", () => {
+    denyAccess();
+    const first = claim();
+    first.release();
+
+    expect(claim().id).toBe(first.id);
+  });
 });
 
 describe("guest name", () => {

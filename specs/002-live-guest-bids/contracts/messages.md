@@ -4,7 +4,9 @@
 
 ## Canal `leilao:<sala>:estado`
 
-- **Anfitrião**: publica e entra na presença com `{ "role": "host" }`.
+- **Anfitrião**: publica e entra na presença com `{ "role": "host", "since": 1766599200000 }`, o horário do aparelho, em
+  ms, em que assumiu a sala. Entre dois anfitriões presentes, o de `since` maior conduz (no empate, o de `clientId` maior);
+  o outro sai.
 - **Convidados**: recebem mensagens e presença; não publicam.
 
 ### `state`

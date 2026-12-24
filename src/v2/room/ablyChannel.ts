@@ -17,6 +17,12 @@ function hasRole(member: Member, role: "host" | "guest"): boolean {
 
 const isHost = (member: Member) => hasRole(member, "host") && member.clientId.startsWith("host-");
 
+/** When a host took the room, by the clock of its device. */
+function takenAt(member: Member): number {
+  const since = (member.data as { since?: unknown }).since;
+  return typeof since === "number" ? since : 0;
+}
+
 /** Failed promises of the SDK: the connection status and the next attach already deal with them. */
 function ignore(): void {}
 
@@ -88,11 +94,19 @@ function open(room: string, clientId: string, onStatus: (status: ConnectionStatu
 
 export const ablyConnector: RoomConnector = {
   host(room, clientId, events) {
-    const link = open(room, clientId, events.onStatus);
-    const estado = link.channel("estado", ["publish", "presence", "presence_subscribe"]);
-    const lances = link.channel("lances", ["subscribe", "presence_subscribe"]);
     let looked = false;
     let hosting = false;
+    /** True once the guests are being listened to. */
+    let ready = false;
+    /** False from a drop until the presence shows that the room is still this host's. */
+    let confirmed = false;
+    let since = 0;
+    const link = open(room, clientId, (status) => {
+      if (status !== "connected") confirmed = false;
+      events.onStatus(status);
+    });
+    const estado = link.channel("estado", ["publish", "presence", "presence_subscribe"]);
+    const lances = link.channel("lances", ["subscribe", "presence_subscribe"]);
 
     async function countGuests() {
       const members = await lances.presence.get();
@@ -121,6 +135,33 @@ export const ablyConnector: RoomConnector = {
       countGuests().catch(ignore);
     }
 
+    /** Another host who took the room after this one, or at the same time with a greater identifier. */
+    function tookItLater(member: Member): boolean {
+      if (!isHost(member) || member.clientId === clientId) return false;
+      const other = takenAt(member);
+      return other > since || (other === since && member.clientId > clientId);
+    }
+
+    function leaveToOther() {
+      events.onOtherHost(true);
+      link.close();
+    }
+
+    /**
+     * Gives the room up to a later host. `attached` tells that the channel has just attached, so
+     * the presence is up to date and can also tell that the room is still this host's.
+     */
+    async function lookAgain(attached: boolean) {
+      const members = await estado.presence.get();
+      if (link.isClosed()) return;
+      if (members.some(tookItLater)) {
+        leaveToOther();
+      } else if (attached && !confirmed && link.isConnected()) {
+        confirmed = true;
+        events.onOtherHost(false);
+      }
+    }
+
     async function takeOver() {
       const members = await estado.presence.get();
       if (link.isClosed()) return;
@@ -128,11 +169,17 @@ export const ablyConnector: RoomConnector = {
         events.onOtherHost(true);
         return;
       }
-      await estado.presence.enter({ role: "host" });
+      since = Date.now();
+      await estado.presence.enter({ role: "host", since });
       if (link.isClosed()) return;
       hosting = true;
       await listen();
-      if (!link.isClosed()) events.onOtherHost(false);
+      if (link.isClosed()) return;
+      ready = true;
+      confirmed = link.isConnected();
+      events.onOtherHost(false);
+      // Also on the hosts who enter at the same time: all but one give the room up.
+      estado.presence.subscribe(() => void lookAgain(false).catch(ignore)).catch(ignore);
     }
 
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -148,13 +195,17 @@ export const ablyConnector: RoomConnector = {
       });
     }
 
-    // Only until it gets in: after that, the SDK re-enters the presence by itself.
-    estado.on("attached", enterRoom);
+    // Only until it gets in: after that, the SDK re-enters the presence by itself, and each new
+    // attach, as after a drop, is the time to see who else is there.
+    estado.on(["attached", "update"], () => {
+      if (ready) lookAgain(true).catch(ignore);
+      else if (!hosting) enterRoom();
+    });
     estado.attach().catch(ignore);
 
     return {
       publishState(state) {
-        if (hosting && link.isConnected()) estado.publish("state", state).catch(ignore);
+        if (confirmed && link.isConnected()) estado.publish("state", state).catch(ignore);
       },
       close: link.close,
     };

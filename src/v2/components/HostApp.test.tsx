@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -443,6 +443,184 @@ describe("problems", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Não foi possível conectar ao leilão. Avise o anfitrião.",
     );
+  });
+});
+
+const hostId = () => sessionStorage.getItem("leilao-v2:host-id")!;
+const OFFLINE = "Sem conexão. A contagem foi pausada.";
+const OCCUPIED = "Esta sala já está sendo conduzida em outra aba ou aparelho.";
+
+describe("without connection", () => {
+  function running() {
+    open();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    advance(20_000);
+    return guest;
+  }
+
+  function drop() {
+    act(() => fake.drop(hostId()));
+    advance();
+  }
+
+  function restore() {
+    act(() => fake.restore(hostId()));
+    advance(400);
+  }
+
+  it("pauses when the drop is noticed, with a warning", () => {
+    running();
+
+    drop();
+    advance(30_000);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("00:40");
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+  });
+
+  it("publishes the state when back, without resuming by itself", () => {
+    const guest = running();
+    drop();
+    advance(5_000);
+
+    restore();
+    advance(5_000);
+
+    expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument();
+    expect(guest.last().timer).toEqual({ status: "paused", remainingMs: expect.closeTo(40_000, -2) });
+    expect(clock()).toHaveTextContent("00:40");
+
+    click("Continuar");
+    expect(guest.last().timer.status).toBe("running");
+  });
+
+  it("does not start while offline", () => {
+    open();
+
+    drop();
+
+    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeDisabled();
+    restore();
+    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+  });
+
+  it("pauses also when the permission is refused", () => {
+    running();
+
+    act(() => fake.deny(hostId()));
+    advance();
+
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível conectar ao leilão.");
+  });
+});
+
+describe("two hosts", () => {
+  /** A host screen of its own, to look only inside it. */
+  function mount() {
+    const view = render(<HostApp sala="AB3K" connector={fake.connector} />, {
+      container: document.body.appendChild(document.createElement("div")),
+    });
+    advance();
+    const inside = within(view.container);
+    return {
+      screen: inside,
+      unmount: view.unmount,
+      click(name: string) {
+        fireEvent.click(inside.getByRole("button", { name }));
+        advance();
+      },
+    };
+  }
+
+  it("does not let a duplicated tab, with a copy of the storage, take the room", () => {
+    const original = mount();
+    const id = hostId();
+    const guest = addGuest();
+    const published = guest.states.length;
+
+    const copy = mount();
+    advance(1_000);
+
+    expect(copy.screen.getByRole("alert")).toHaveTextContent(OCCUPIED);
+    expect(original.screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+    expect(hostId()).not.toBe(id);
+    expect(guest.states).toHaveLength(published);
+  });
+
+  it("lets a reload of the same tab take over, while the old presence is still there", () => {
+    mount();
+    const id = hostId();
+    const guest = addGuest();
+    const { session } = guest.last();
+
+    fireEvent(window, new PageTransitionEvent("pagehide"));
+    const reloaded = mount();
+    advance(400);
+
+    expect(hostId()).toBe(id);
+    expect(reloaded.screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+    expect(guest.last().session).not.toBe(session);
+  });
+
+  it("takes over on trying again, once the other one is gone", () => {
+    const first = mount();
+    const second = mount();
+
+    second.click("Tentar de novo");
+    expect(second.screen.getByRole("alert")).toHaveTextContent(OCCUPIED);
+
+    first.unmount();
+    advance();
+    second.click("Tentar de novo");
+
+    expect(second.screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+  });
+
+  /** A conducts and drops, B takes the room over, and A comes back. */
+  function takenOver() {
+    const a = mount();
+    const aId = hostId();
+    const guest = addGuest();
+    a.click("Iniciar leilão");
+    guest.bid(10);
+    act(() => fake.drop(aId));
+    advance();
+    const b = mount();
+    fireEvent.change(b.screen.getByRole("textbox", { name: "Item em leilão" }), { target: { value: "De B" } });
+    advance(400);
+    const published = guest.states.length;
+    const { session } = guest.last();
+    act(() => fake.restore(aId));
+    advance(1_000);
+    return { a, b, guest, session, published };
+  }
+
+  it("leaves the room with who took it while the first one was away", () => {
+    const { a, b, guest, session, published } = takenOver();
+
+    expect(a.screen.getByRole("alert")).toHaveTextContent(OCCUPIED);
+    expect(b.screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
+    expect(guest.states.slice(published).every((state) => state.session === session)).toBe(true);
+
+    b.click("Iniciar leilão");
+    expect(guest.last()).toMatchObject({ session, itemName: "De B", timer: { status: "running" } });
+  });
+
+  it("gives the first one its auction back, paused, when it tries again after the other left", () => {
+    const { a, b, guest } = takenOver();
+    b.unmount();
+    advance();
+
+    a.click("Tentar de novo");
+    advance(400);
+
+    expect(a.screen.getByTestId("current-bid")).toHaveTextContent("R$ 10");
+    expect(a.screen.getByText("Pausado")).toBeInTheDocument();
+    expect(guest.last()).toMatchObject({ bid: 10, timer: { status: "paused" } });
   });
 });
 

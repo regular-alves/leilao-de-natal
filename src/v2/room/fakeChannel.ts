@@ -27,7 +27,16 @@ export type FakeRoom = {
 };
 
 type Screen = { code: string; clientId: string; online: boolean; closed: boolean } & (
-  | { role: "host"; events: HostEvents; hosting: boolean; checked: boolean }
+  | {
+      role: "host";
+      events: HostEvents;
+      hosting: boolean;
+      checked: boolean;
+      /** False from a drop until the room is seen to be still this host's. */
+      confirmed: boolean;
+      /** Order in which it took the room. */
+      since: number;
+    }
   | { role: "guest"; events: GuestEvents; missed: (() => void)[] }
 );
 type Host = Extract<Screen, { role: "host" }>;
@@ -42,6 +51,7 @@ export function createFakeRoom(): FakeRoom {
   const screens: Screen[] = [];
   let delay = 0;
   let copies = 1;
+  let taken = 0;
 
   const hostsOf = (code: string) => screens.filter((s): s is Host => s.role === "host" && s.code === code);
   const guestsOf = (code: string) => screens.filter((s): s is Guest => s.role === "guest" && s.code === code);
@@ -83,14 +93,26 @@ export function createFakeRoom(): FakeRoom {
     }
   }
 
+  /** Takes the room if it is free, or gives it up if another host took it during a drop. */
+  function lookForHosts(host: Host): void {
+    const others = activeHosts(host.code).filter((other) => other.clientId !== host.clientId);
+    if (!host.checked) {
+      host.checked = true;
+      host.hosting = others.length === 0;
+      host.since = ++taken;
+      host.confirmed = host.hosting;
+      host.events.onOtherHost(!host.hosting);
+    } else if (host.hosting) {
+      const occupied = others.some((other) => other.since > host.since);
+      host.hosting = !occupied;
+      host.confirmed = !occupied;
+      host.events.onOtherHost(occupied);
+    }
+  }
+
   function connected(screen: Screen, resumed = false): void {
     screen.events.onStatus("connected");
-    if (screen.role === "host" && !screen.checked) {
-      screen.checked = true;
-      const occupied = activeHosts(screen.code).some((host) => host.clientId !== screen.clientId);
-      screen.hosting = !occupied;
-      screen.events.onOtherHost(occupied);
-    }
+    if (screen.role === "host") lookForHosts(screen);
     reportPresence(screen.code);
     if (screen.role !== "guest") return;
     const missed = screen.missed.splice(0);
@@ -112,6 +134,7 @@ export function createFakeRoom(): FakeRoom {
   function disconnect(clientId: string, status: "offline" | "denied"): void {
     for (const screen of openScreens(clientId)) {
       screen.online = false;
+      if (screen.role === "host") screen.confirmed = false;
       later(screen, () => screen.events.onStatus(status));
       reportPresence(screen.code);
     }
@@ -136,12 +159,14 @@ export function createFakeRoom(): FakeRoom {
           closed: false,
           hosting: false,
           checked: false,
+          confirmed: false,
+          since: 0,
         };
         const close = join(host);
         return {
           close,
           publishState(state) {
-            if (!host.hosting || !isPresent(host)) return;
+            if (!host.confirmed || !isPresent(host)) return;
             const data = sent(state);
             for (const guest of guestsOf(code)) {
               for (let copy = 0; copy < copies; copy++) {

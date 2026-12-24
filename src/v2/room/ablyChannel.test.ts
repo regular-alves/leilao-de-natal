@@ -274,7 +274,7 @@ describe("host", () => {
   it("enters a free room with its role", async () => {
     const { estado, events } = await hosting();
 
-    expect(estado.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "host" });
+    expect(estado.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "host", since: expect.any(Number) });
     expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
     expect(events.onGuestCount).toHaveBeenLastCalledWith(0);
   });
@@ -429,6 +429,79 @@ describe("host", () => {
     await settle();
 
     expect(events.onGuestCount).toHaveBeenLastCalledWith(2);
+  });
+});
+
+describe("host after a drop", () => {
+  /** A host that took the room at 1000, lost the connection and got it back. */
+  async function back() {
+    vi.spyOn(Date, "now").mockReturnValue(1000);
+    const host = await hosting();
+    host.client.change("disconnected");
+    host.client.change("connected");
+    return host;
+  }
+  const other = (since: number, clientId = "host-2") => ({ clientId, data: { role: "host", since } });
+
+  it("publishes nothing until it sees that the room is still free", async () => {
+    const { channel, estado, events } = await back();
+
+    channel.publishState(state);
+    // Before the channel attaches again, the presence may be the one from before the drop.
+    estado.presenceListener();
+    await settle();
+    channel.publishState(state);
+    expect(estado.publish).not.toHaveBeenCalled();
+    expect(events.onOtherHost).toHaveBeenCalledTimes(1);
+
+    estado.emit("attached", true);
+    await settle();
+    channel.publishState(state);
+
+    expect(events.onOtherHost.mock.calls).toEqual([[false], [false]]);
+    expect(estado.publish).toHaveBeenCalledExactlyOnceWith("state", state);
+  });
+
+  it("leaves the room to a host who took it later", async () => {
+    const { client, channel, estado, events } = await back();
+    estado.members = [other(2000)];
+
+    estado.emit("attached");
+    await settle();
+    channel.publishState(state);
+
+    expect(events.onOtherHost.mock.calls).toEqual([[false], [true]]);
+    expect(client.close).toHaveBeenCalled();
+    expect(estado.publish).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["earlier", other(500)],
+    ["at the same time with a lesser identifier", other(1000, "host-0")],
+    ["without telling when", { clientId: "host-2", data: { role: "host" } }],
+    ["before reloading, as itself", other(2000, "host-1")],
+  ])("keeps the room with a host who took it %s", async (_, member) => {
+    const { client, estado, events } = await back();
+    estado.members = [member];
+
+    estado.emit("attached");
+    await settle();
+    estado.presenceListener();
+    await settle();
+
+    expect(events.onOtherHost.mock.calls).toEqual([[false], [false]]);
+    expect(client.close).not.toHaveBeenCalled();
+  });
+
+  it("leaves the room as soon as the presence shows the later host", async () => {
+    const { client, estado, events } = await hosting();
+    estado.members = [other(Date.now() + 1000)];
+
+    estado.presenceListener();
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenLastCalledWith(true);
+    expect(client.close).toHaveBeenCalled();
   });
 });
 

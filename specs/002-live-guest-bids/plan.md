@@ -83,8 +83,16 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
   relógio do celular até a próxima publicação; só a exibição é afetada, porque o anfitrião decide o aceite e o fim.
 - Cada tela mostra o estado da própria conexão. O celular bloqueia os lances sem conexão, sem anfitrião presente ou sem
   estado recebido, e nunca enfileira pedidos.
-- Se o anfitrião perde a conexão com a contagem rodando, ela pausa.
-- Ao abrir, o anfitrião verifica se já há outro na sala. O identificador da aba distingue uma recarga de uma segunda aba.
+- Se o anfitrião percebe que perdeu a conexão com a contagem rodando, ela pausa. Na volta, o estado é publicado e a
+  contagem não retoma sozinha. Sem conexão, ela não pode ser iniciada.
+- Ao abrir, o anfitrião só entra em uma sala sem outro anfitrião; senão, mostra a sala ocupada, com "Tentar de novo".
+- **Um só anfitrião conduz: entre dois, fica o que assumiu a sala por último.** A presença de cada um leva o horário em que
+  assumiu (`since`). Quem volta de uma queda só publica depois de ver a presença atualizada e, se outro tiver assumido
+  depois, sai da sala e mostra a sala ocupada; o leilão dele fica em memória, pausado. Se dois entrarem juntos, o mesmo
+  critério deixa um só. Com horários iguais, decide o identificador.
+- O identificador fica na aba, e uma recarga o mantém. A aba duplicada recebe uma cópia do armazenamento: enquanto a página
+  está aberta, uma marca no `sessionStorage` indica o identificador em uso, e a cópia que a encontra cria outro. Se o
+  navegador fechar a página sem avisar (travamento), a marca fica, e a volta mostra a sala ocupada até a presença antiga sair.
 
 ### Tempo
 
