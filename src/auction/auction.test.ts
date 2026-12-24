@@ -109,3 +109,38 @@ describe("rename", () => {
     expect(state.auction.timer).toEqual({ status: "ended" });
   });
 });
+
+describe("bid", () => {
+  const bid = (value: number, now: number): AuctionAction => ({ type: "bid", value, now });
+
+  it("adds the value and runs the whole total from idle", () => {
+    const state = run(bid(10, START));
+    expect(state.auction.bids).toEqual([10]);
+    expect(state.auction.timer).toEqual({ status: "running", endsAt: START + 60_000 });
+    expect(state.now).toBe(START);
+  });
+
+  it("restarts the total while running", () => {
+    const state = run(bid(20, START), bid(10, START + 45_000));
+    expect(state.auction.bids).toEqual([20, 10]);
+    expect(state.auction.timer).toEqual({ status: "running", endsAt: START + 105_000 });
+  });
+
+  it("runs the whole total from paused", () => {
+    const state = run(start, { type: "pause", now: START + 20_000 }, bid(5, START + 30_000));
+    expect(state.auction.bids).toEqual([5]);
+    expect(state.auction.timer).toEqual({ status: "running", endsAt: START + 90_000 });
+  });
+
+  it("is refused after the end", () => {
+    const state = run(start, { type: "tick", now: START + 60_000 }, bid(5, START + 60_100));
+    expect(state.auction.bids).toEqual([]);
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+
+  it("is refused when the time is up and no tick has run yet", () => {
+    const state = run(bid(20, START), bid(5, START + 60_000));
+    expect(state.auction.bids).toEqual([20]);
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+});

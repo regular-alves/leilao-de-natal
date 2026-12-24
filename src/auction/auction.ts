@@ -24,6 +24,7 @@ export type AuctionAction = { now: number } & (
   | { type: "start" }
   | { type: "pause" }
   | { type: "rename"; name: string }
+  | { type: "bid"; value: number }
 );
 
 export function createInitialState(settings: Settings): AppState {
@@ -68,5 +69,11 @@ export function auctionReducer(previous: AppState, action: AuctionAction): AppSt
       });
     case "rename":
       return withAuction(state, now, { itemName: action.name });
+    case "bid":
+      if (timer.status === "ended") return state;
+      return withAuction(state, now, {
+        bids: [...state.auction.bids, action.value],
+        timer: { status: "running", endsAt: now + totalMs },
+      });
   }
 }
