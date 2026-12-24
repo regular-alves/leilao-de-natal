@@ -204,14 +204,46 @@ describe("fake room", () => {
     expect(tv.events.onBid).toHaveBeenCalledTimes(2);
   });
 
-  it("denies the permission", () => {
+  it("denies the permission before the first connection, and nothing else follows", () => {
+    const tv = host();
     const ana = guest();
-    flush();
 
     room.deny("guest-1");
+    room.deny("host-1");
+    flush();
+
+    expect(ana.events.onStatus.mock.calls).toEqual([["denied"]]);
+    expect(ana.events.onHostPresent).not.toHaveBeenCalled();
+    expect(ana.events.onState).not.toHaveBeenCalled();
+    expect(tv.events.onStatus.mock.calls).toEqual([["denied"]]);
+    expect(tv.events.onOtherHost).not.toHaveBeenCalled();
+    expect(tv.events.onGuestCount).not.toHaveBeenCalled();
+    expect(tv.events.onSync).not.toHaveBeenCalled();
+  });
+
+  it("takes a screen out of the room when it is denied after connecting", () => {
+    const tv = host();
+    const ana = guest();
+    flush();
+    tv.events.onSync.mockClear();
+
+    room.deny("guest-1");
+    ana.channel.sendBid(bid);
+    ana.channel.sendSync();
+    tv.channel.publishState(state);
     flush();
 
     expect(ana.events.onStatus).toHaveBeenLastCalledWith("denied");
+    expect(tv.events.onGuestCount).toHaveBeenLastCalledWith(0);
+    expect(tv.events.onBid).not.toHaveBeenCalled();
+    expect(tv.events.onSync).not.toHaveBeenCalled();
+    expect(ana.events.onState).not.toHaveBeenCalled();
+
+    room.restore("guest-1");
+    flush();
+
+    expect(ana.events.onStatus).toHaveBeenLastCalledWith("connected");
+    expect(tv.events.onGuestCount).toHaveBeenLastCalledWith(1);
   });
 
   it("delivers nothing after close", () => {

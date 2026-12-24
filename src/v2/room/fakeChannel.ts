@@ -7,6 +7,7 @@ export type FakeRoom = {
   /** Takes the network away from every screen with this identifier. Nothing is queued. */
   drop(clientId: string): void;
   restore(clientId: string): void;
+  /** Like `drop`, reported as a refusal. Before the first connection, nothing else follows. */
   deny(clientId: string): void;
   /** Delay of everything delivered from now on, in ms. */
   setDelay(ms: number): void;
@@ -92,15 +93,20 @@ export function createFakeRoom(): FakeRoom {
     };
   }
 
-  function setOnline(clientId: string, online: boolean): void {
-    for (const screen of screens.filter((s) => s.clientId === clientId && !s.closed)) {
-      screen.online = online;
-      if (online) {
-        receive(screen, () => connected(screen));
-      } else {
-        later(screen, () => screen.events.onStatus("offline"));
-        reportPresence(screen.code);
-      }
+  const openScreens = (clientId: string) => screens.filter((s) => s.clientId === clientId && !s.closed);
+
+  function disconnect(clientId: string, status: "offline" | "denied"): void {
+    for (const screen of openScreens(clientId)) {
+      screen.online = false;
+      later(screen, () => screen.events.onStatus(status));
+      reportPresence(screen.code);
+    }
+  }
+
+  function restore(clientId: string): void {
+    for (const screen of openScreens(clientId)) {
+      screen.online = true;
+      receive(screen, () => connected(screen));
     }
   }
 
@@ -155,13 +161,9 @@ export function createFakeRoom(): FakeRoom {
         };
       },
     },
-    drop: (clientId) => setOnline(clientId, false),
-    restore: (clientId) => setOnline(clientId, true),
-    deny(clientId) {
-      for (const screen of screens.filter((s) => s.clientId === clientId)) {
-        later(screen, () => screen.events.onStatus("denied"));
-      }
-    },
+    drop: (clientId) => disconnect(clientId, "offline"),
+    restore,
+    deny: (clientId) => disconnect(clientId, "denied"),
     setDelay: (ms) => {
       delay = ms;
     },
