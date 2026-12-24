@@ -1,9 +1,12 @@
 /*
  * A room in memory, for the tests: it links several screens without network.
  *
- * It differs from Ably in two ways. After a short drop, Ably resumes the session: it delivers what
- * was missed and no `sync` is sent; here the messages are discarded and `sync` is always sent.
- * After an abrupt drop, the presence takes about 15 s to go away in Ably, and no time here.
+ * After a short drop, Ably resumes the session: it delivers late what was missed and no `sync` is
+ * sent by the channel. Here that is `resume`; `restore` is a return without resuming, in which
+ * the missed messages are lost and the channel sends `sync`.
+ *
+ * It differs from Ably in the presence: after an abrupt drop, it takes about 15 s to go away in
+ * Ably, and no time here.
  */
 import { parseBidRequest, parseRoomState } from "../rules/messages";
 import type { GuestEvents, HostEvents, RoomConnector } from "./channel";
@@ -13,6 +16,8 @@ export type FakeRoom = {
   /** Takes the network away from every screen with this identifier. Nothing is queued. */
   drop(clientId: string): void;
   restore(clientId: string): void;
+  /** Like `restore`, resuming: the guest gets the states it missed and sends no `sync`. */
+  resume(clientId: string): void;
   /** Like `drop`, reported as a refusal. Before the first connection, nothing else follows. */
   deny(clientId: string): void;
   /** Delay of everything delivered from now on, in ms. */
@@ -23,7 +28,7 @@ export type FakeRoom = {
 
 type Screen = { code: string; clientId: string; online: boolean; closed: boolean } & (
   | { role: "host"; events: HostEvents; hosting: boolean; checked: boolean }
-  | { role: "guest"; events: GuestEvents }
+  | { role: "guest"; events: GuestEvents; missed: (() => void)[] }
 );
 type Host = Extract<Screen, { role: "host" }>;
 type Guest = Extract<Screen, { role: "guest" }>;
@@ -78,7 +83,7 @@ export function createFakeRoom(): FakeRoom {
     }
   }
 
-  function connected(screen: Screen): void {
+  function connected(screen: Screen, resumed = false): void {
     screen.events.onStatus("connected");
     if (screen.role === "host" && !screen.checked) {
       screen.checked = true;
@@ -87,7 +92,10 @@ export function createFakeRoom(): FakeRoom {
       screen.events.onOtherHost(occupied);
     }
     reportPresence(screen.code);
-    if (screen.role === "guest") sendSync(screen);
+    if (screen.role !== "guest") return;
+    const missed = screen.missed.splice(0);
+    if (resumed) missed.forEach((deliver) => deliver());
+    else sendSync(screen);
   }
 
   function join(screen: Screen): () => void {
@@ -109,10 +117,10 @@ export function createFakeRoom(): FakeRoom {
     }
   }
 
-  function restore(clientId: string): void {
+  function restore(clientId: string, resumed = false): void {
     for (const screen of openScreens(clientId)) {
       screen.online = true;
-      receive(screen, () => connected(screen));
+      receive(screen, () => connected(screen, resumed));
     }
   }
 
@@ -137,17 +145,18 @@ export function createFakeRoom(): FakeRoom {
             const data = sent(state);
             for (const guest of guestsOf(code)) {
               for (let copy = 0; copy < copies; copy++) {
-                receive(guest, () => {
+                const deliver = () => {
                   const received = parseRoomState(data);
                   if (received) guest.events.onState(received);
-                });
+                };
+                later(guest, () => (guest.online ? deliver() : guest.missed.push(deliver)));
               }
             }
           },
         };
       },
       guest(code, clientId, events) {
-        const guest: Guest = { role: "guest", code, clientId, events, online: true, closed: false };
+        const guest: Guest = { role: "guest", code, clientId, events, missed: [], online: true, closed: false };
         const close = join(guest);
         return {
           close,
@@ -168,7 +177,8 @@ export function createFakeRoom(): FakeRoom {
       },
     },
     drop: (clientId) => disconnect(clientId, "offline"),
-    restore,
+    restore: (clientId) => restore(clientId),
+    resume: (clientId) => restore(clientId, true),
     deny: (clientId) => disconnect(clientId, "denied"),
     setDelay: (ms) => {
       delay = ms;

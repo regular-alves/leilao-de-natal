@@ -60,13 +60,25 @@ function GuestRoom({ room, connector, guestId, name }: RoomProps) {
 
   useEffect(() => {
     const channel = connector.guest(room, guestId, {
-      onStatus: (status) => apply({ type: "status", status, now: Date.now() }),
+      onStatus(status) {
+        const { previous } = apply({ type: "status", status, now: Date.now() });
+        // After a drop, what was missed may arrive late, with a time that has already passed.
+        if (status === "connected" && (previous.status === "offline" || previous.status === "denied")) {
+          channel.sendSync();
+        }
+      },
       onState: (state) => apply({ type: "state", state, now: Date.now() }),
       onHostPresent: (present) => apply({ type: "hostPresent", present, now: Date.now() }),
     });
     channelRef.current = channel;
+    // A page stopped with the screen locked handles the messages only when it is shown again.
+    const askWhenShown = () => {
+      if (document.visibilityState === "visible") channel.sendSync();
+    };
+    document.addEventListener("visibilitychange", askWhenShown);
 
     return () => {
+      document.removeEventListener("visibilitychange", askWhenShown);
       channelRef.current = null;
       channel.close();
     };

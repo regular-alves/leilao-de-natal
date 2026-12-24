@@ -49,7 +49,10 @@
 
 ### `sync`
 
-Conteúdo vazio. Enviado ao se conectar sem retomar a sessão anterior.
+Conteúdo vazio. Enviado ao se conectar sem retomar a sessão anterior, ao voltar a se conectar depois de uma queda e
+quando a página volta a ficar visível. Os dois últimos casos corrigem o prazo: um `state` entregue com atraso (sessão
+retomada, página congelada com a tela bloqueada) traz um `remainingMs` que já passou. Os envios podem se repetir; o
+anfitrião os agrupa.
 
 ## Regras gerais
 

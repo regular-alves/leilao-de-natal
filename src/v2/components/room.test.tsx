@@ -189,3 +189,52 @@ describe("US1: auction with bids from the phones", () => {
     expect(Math.abs(seconds(caio) - seconds(room.host))).toBeLessThanOrEqual(1);
   });
 });
+
+describe("time on the phones after an interruption", () => {
+  it("is asked again when the connection comes back and what was missed arrives late", () => {
+    const host = openHost();
+    const ana = openGuest("Ana");
+    const anaId = localStorage.getItem("leilao-v2:guest-id")!;
+    const beto = openGuest("Beto");
+    advance(400);
+    host.click("Iniciar leilão");
+
+    act(() => fake.drop(anaId));
+    beto.click("+ R$ 5");
+    advance(20_000);
+    act(() => fake.resume(anaId));
+    advance(400);
+
+    expect(ana.bid()).toBe("R$ 5");
+    expect(host.clock()).toBe("00:40");
+    expect(ana.clock()).toBe(host.clock());
+  });
+
+  it("is asked again when the page is shown after having stopped", () => {
+    const { host, ana } = openRoom();
+    // A page frozen with the screen locked only handles the message when it is shown again.
+    fake.setDelay(20_000);
+    host.click("Iniciar leilão");
+    advance(20_000);
+    fake.setDelay(0);
+    expect(ana.clock()).toBe("01:00");
+    expect(host.clock()).toBe("00:40");
+
+    fireEvent(document, new Event("visibilitychange"));
+    advance(400);
+
+    expect(ana.clock()).toBe(host.clock());
+  });
+
+  it("is not asked when the page is hidden", () => {
+    const connect = fake.connector.guest;
+    const sendSync = vi.fn();
+    fake.connector.guest = (...args) => ({ ...connect(...args), sendSync });
+    openRoom();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+    fireEvent(document, new Event("visibilitychange"));
+
+    expect(sendSync).not.toHaveBeenCalled();
+  });
+});

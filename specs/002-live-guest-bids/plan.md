@@ -75,6 +75,9 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
 
 - Ao se conectar sem retomar a sessão anterior, o celular envia `sync`, e o anfitrião publica o estado de novo. Pedidos
   próximos são atendidos com uma só publicação.
+- O celular também envia `sync` ao voltar a se conectar depois de uma queda e quando a página volta a ficar visível. Numa
+  sessão retomada ou numa página congelada, o estado chega com atraso, e o término calculado a partir dele ficaria
+  adiante do anfitrião (SC-004). A resposta, com versão maior, corrige o prazo.
 - Cada tela mostra o estado da própria conexão. O celular bloqueia os lances sem conexão, sem anfitrião presente ou sem
   estado recebido, e nunca enfileira pedidos.
 - Se o anfitrião perde a conexão com a contagem rodando, ela pausa.

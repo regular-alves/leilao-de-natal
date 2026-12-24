@@ -41,7 +41,10 @@ export type GuestEvents = {
 export type GuestChannel = {
   /** Discarded, not queued, without connection. */
   sendBid(bid: BidRequest): void;
-  /** Asks for the state. The channel already does it on connecting without resuming. */
+  /**
+   * Asks for the state. The channel already does it on connecting without resuming; the screen
+   * asks after a drop and when it is shown again, to correct a time that arrived late.
+   */
   sendSync(): void;
   close(): void;
 };

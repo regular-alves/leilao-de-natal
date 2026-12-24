@@ -156,6 +156,26 @@ describe("fake room", () => {
     expect(tv.events.onBid).not.toHaveBeenCalled();
   });
 
+  it("resumes a guest, delivering late what was missed, without a sync", () => {
+    const tv = host();
+    const ana = guest();
+    flush();
+    tv.events.onSync.mockClear();
+
+    room.drop("guest-1");
+    tv.channel.publishState(state);
+    flush();
+    expect(ana.events.onState).not.toHaveBeenCalled();
+
+    room.resume("guest-1");
+    flush();
+
+    expect(ana.events.onStatus).toHaveBeenLastCalledWith("connected");
+    expect(tv.events.onGuestCount).toHaveBeenLastCalledWith(1);
+    expect(ana.events.onState).toHaveBeenCalledExactlyOnceWith(state);
+    expect(tv.events.onSync).not.toHaveBeenCalled();
+  });
+
   it("tells the guests when the host drops and returns", () => {
     const tv = host();
     const ana = guest();
