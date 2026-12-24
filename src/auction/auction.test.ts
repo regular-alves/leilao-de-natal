@@ -217,3 +217,100 @@ describe("reset", () => {
     expect(state.settings).toEqual(settings);
   });
 });
+
+describe("settings actions", () => {
+  const add = (value: number): AuctionAction => ({ type: "addBidValue", value, now: START });
+  const remove = (value: number): AuctionAction => ({ type: "removeBidValue", value, now: START });
+  const setTotal = (seconds: number, now = START): AuctionAction => ({
+    type: "setTotal",
+    seconds,
+    now,
+  });
+  const rename: AuctionAction = { type: "rename", name: "Panetone", now: START };
+  const bid: AuctionAction = { type: "bid", value: 20, now: START };
+
+  it("adds a bid value in ascending order", () => {
+    expect(run(add(15)).settings.bidValues).toEqual([5, 10, 15, 20, 50]);
+  });
+
+  it.each([0, -1, 1.5, 1_000_000_000, 10, Number.NaN])("does not add %s", (value) => {
+    const initial = createInitialState(DEFAULT_SETTINGS);
+    expect(auctionReducer(initial, add(value))).toBe(initial);
+  });
+
+  it("removes a bid value", () => {
+    expect(run(remove(10)).settings.bidValues).toEqual([5, 20, 50]);
+  });
+
+  it("does not remove a value that is not there", () => {
+    const initial = createInitialState(DEFAULT_SETTINGS);
+    expect(auctionReducer(initial, remove(15))).toBe(initial);
+  });
+
+  it("does not remove the last value", () => {
+    const state = run(remove(5), remove(10), remove(20), remove(50));
+    expect(state.settings.bidValues).toEqual([50]);
+  });
+
+  it("leaves the auction alone when the bid values change", () => {
+    const before = run(rename, bid);
+    const after = [add(15), remove(20)].reduce(auctionReducer, before);
+    expect(after.auction).toEqual(before.auction);
+  });
+
+  it("undoes a bid whose value was removed", () => {
+    const state = run(bid, remove(20), { type: "undo", now: START });
+    expect(state.auction.bids).toEqual([]);
+  });
+
+  it.each<[string, AuctionAction[]]>([
+    ["idle", []],
+    ["running", [bid]],
+    ["paused", [bid, { type: "pause", now: START + 5_000 }]],
+  ])("stops at the new total from %s, keeping the name and the bids", (_, actions) => {
+    const before = run(rename, ...actions);
+
+    const after = auctionReducer(before, setTotal(150, START + 6_000));
+
+    expect(after.settings.totalSeconds).toBe(150);
+    expect(after.auction).toEqual({ ...before.auction, timer: { status: "idle" } });
+  });
+
+  it("can undo a bid after the total changes", () => {
+    const state = run(bid, setTotal(150), { type: "undo", now: START });
+    expect(state.auction.bids).toEqual([]);
+    expect(state.auction.timer).toEqual({ status: "idle" });
+  });
+
+  it("does not reopen an ended auction, and uses the new total after a reset", () => {
+    const ended = run(rename, bid, { type: "tick", now: START + 60_000 });
+
+    const changed = auctionReducer(ended, setTotal(150, START + 61_000));
+    expect(changed.settings.totalSeconds).toBe(150);
+    expect(changed.auction).toEqual(ended.auction);
+
+    const next = [
+      { type: "reset", now: START + 62_000 },
+      { type: "start", now: START + 63_000 },
+    ] satisfies AuctionAction[];
+    expect(next.reduce(auctionReducer, changed).auction.timer).toEqual({
+      status: "running",
+      endsAt: START + 213_000,
+    });
+  });
+
+  it("does not reopen an auction whose time is up before the screen is updated", () => {
+    const state = run(bid, setTotal(150, START + 60_000));
+    expect(state.auction.timer).toEqual({ status: "ended" });
+  });
+
+  it("has no effect with the same total", () => {
+    const running = run(bid);
+    expect(auctionReducer(running, setTotal(60))).toBe(running);
+  });
+
+  it.each([0, -1, 1.5, 6000, Number.NaN])("ignores a total of %s seconds", (seconds) => {
+    const running = run(bid);
+    expect(auctionReducer(running, setTotal(seconds))).toBe(running);
+  });
+});
