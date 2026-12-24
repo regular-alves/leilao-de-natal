@@ -366,6 +366,21 @@ describe("host", () => {
     expect(estado.presence.enter).toHaveBeenCalledExactlyOnceWith({ role: "host", since: 1000 });
   });
 
+  it("sees a host who entered while it was asking for the time", async () => {
+    const { client, estado, events } = connectHost();
+    // The other one took the room meanwhile, at an earlier time, and already conducts it.
+    client.time.mockImplementation(async () => {
+      estado.members = [{ clientId: "host-2", data: { role: "host", since: 900 } }];
+      return 1000;
+    });
+
+    estado.emit("attached");
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(true);
+    expect(estado.presence.enter).not.toHaveBeenCalled();
+  });
+
   it("tries again shortly when it cannot get the time of Ably", async () => {
     vi.useFakeTimers();
     const { client, estado, events } = connectHost();
@@ -613,6 +628,16 @@ describe("host after a drop", () => {
     client.change("disconnected");
 
     estado.presenceListener({ action: "leave", clientId: "host-2" });
+    await settle();
+
+    expect(events.onSync).not.toHaveBeenCalled();
+  });
+
+  it("asks for no publication after closing", async () => {
+    const { channel, events, estado } = await hosting();
+
+    estado.presenceListener({ action: "leave", clientId: "host-2" });
+    channel.close();
     await settle();
 
     expect(events.onSync).not.toHaveBeenCalled();

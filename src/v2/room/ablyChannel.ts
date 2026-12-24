@@ -176,14 +176,15 @@ export const ablyConnector: RoomConnector = {
     }
 
     async function takeOver() {
+      // Before looking: whoever takes the room from here on has a later time and keeps it.
+      since = await link.time();
+      if (link.isClosed()) return;
       const members = await estado.presence.get();
       if (link.isClosed()) return;
       if (members.some((member) => isHost(member) && member.clientId !== clientId)) {
         events.onOtherHost(true);
         return;
       }
-      since = await link.time();
-      if (link.isClosed()) return;
       await estado.presence.enter({ role: "host", since });
       if (link.isClosed()) return;
       hosting = true;
@@ -195,7 +196,7 @@ export const ablyConnector: RoomConnector = {
         .subscribe((member) => {
           lookAgain(false)
             .then(() => {
-              if (confirmed) events.onSync(member.clientId);
+              if (confirmed && !link.isClosed()) events.onSync(member.clientId);
             })
             .catch(ignore);
         })
