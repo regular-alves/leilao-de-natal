@@ -96,13 +96,18 @@ export const ablyConnector: RoomConnector = {
   host(room, clientId, events) {
     let looked = false;
     let hosting = false;
-    /** True once the guests are being listened to. */
+    /** True once the guests are being listened to and the other hosts watched. */
     let ready = false;
+    /** False from a drop until the channel attaches again: the presence may be the one from before. */
+    let fresh = false;
     /** False from a drop until the presence shows that the room is still this host's. */
     let confirmed = false;
     let since = 0;
     const link = open(room, clientId, (status) => {
-      if (status !== "connected") confirmed = false;
+      if (status !== "connected") {
+        confirmed = false;
+        fresh = false;
+      }
       events.onStatus(status);
     });
     const estado = link.channel("estado", ["publish", "presence", "presence_subscribe"]);
@@ -175,11 +180,20 @@ export const ablyConnector: RoomConnector = {
       hosting = true;
       await listen();
       if (link.isClosed()) return;
-      ready = true;
-      confirmed = link.isConnected();
-      events.onOtherHost(false);
       // Also on the hosts who enter at the same time: all but one give the room up.
       estado.presence.subscribe(() => void lookAgain(false).catch(ignore)).catch(ignore);
+      // The subscription says nothing of who entered before it: looks once more. Without the
+      // presence, as after a drop, the next attach looks again.
+      const present = await estado.presence.get().catch(() => null);
+      if (link.isClosed()) return;
+      ready = true;
+      if (!present) return;
+      if (present.some(tookItLater)) {
+        leaveToOther();
+      } else {
+        confirmed = fresh && link.isConnected();
+        events.onOtherHost(false);
+      }
     }
 
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -198,6 +212,7 @@ export const ablyConnector: RoomConnector = {
     // Only until it gets in: after that, the SDK re-enters the presence by itself, and each new
     // attach, as after a drop, is the time to see who else is there.
     estado.on(["attached", "update"], () => {
+      fresh = true;
       if (ready) lookAgain(true).catch(ignore);
       else if (!hosting) enterRoom();
     });

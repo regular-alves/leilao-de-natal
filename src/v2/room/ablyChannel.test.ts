@@ -293,6 +293,67 @@ describe("host", () => {
     expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  /** A host that entered and is still waiting to listen to the bids when `listen` is called. */
+  async function entering() {
+    const host = connectHost();
+    const pending: (() => void)[] = [];
+    host.lances.subscribe = () => new Promise<void>((resolve) => pending.push(resolve));
+    host.client.change("connected");
+    host.estado.emit("attached");
+    await settle();
+    const listen = async () => {
+      pending.forEach((resolve) => resolve());
+      await settle();
+    };
+    return { ...host, listen };
+  }
+
+  it("sees a host who entered while it was still starting to listen", async () => {
+    const { client, channel, estado, events, listen } = await entering();
+
+    // The presence only tells who enters after it is being listened to.
+    estado.members = [{ clientId: "host-2", data: { role: "host", since: Date.now() + 1000 } }];
+    await listen();
+    channel.publishState(state);
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(true);
+    expect(client.close).toHaveBeenCalled();
+    expect(estado.publish).not.toHaveBeenCalled();
+  });
+
+  it("publishes nothing after a drop while starting, until the channel attaches again", async () => {
+    const { client, channel, estado, events, listen } = await entering();
+
+    client.change("disconnected");
+    client.change("connected");
+    await listen();
+    channel.publishState(state);
+    expect(estado.publish).not.toHaveBeenCalled();
+
+    estado.emit("attached");
+    await settle();
+    channel.publishState(state);
+
+    expect(events.onOtherHost).toHaveBeenLastCalledWith(false);
+    expect(estado.publish).toHaveBeenCalledExactlyOnceWith("state", state);
+  });
+
+  it("waits for the next attach when the presence cannot be read after entering", async () => {
+    const { channel, estado, events, listen } = await entering();
+    estado.presence.get.mockRejectedValueOnce(new Error("channel suspended"));
+
+    await listen();
+    channel.publishState(state);
+    expect(events.onOtherHost).not.toHaveBeenCalled();
+    expect(estado.publish).not.toHaveBeenCalled();
+
+    estado.emit("attached");
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+    expect(estado.presence.enter).toHaveBeenCalledTimes(1);
+  });
+
   it("does not take over a room with another host", async () => {
     const { client, channel, events, estado, lances } = connectHost();
     estado.members = [{ clientId: "host-2", data: { role: "host" } }];
