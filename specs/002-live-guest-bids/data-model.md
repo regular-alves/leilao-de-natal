@@ -74,4 +74,7 @@ Todas as condições são necessárias:
 - senão, `turn` maior que o do pedido ou `session` diferente: recusado;
 - senão, continua pendente. Depois de 3 segundos, não confirmado.
 
+**Toque em um botão**: se o `turn` ou a `session` que a tela mostrava já não forem os atuais, é recusado no celular, sem
+enviar o pedido. Assim, o lance registrado é sempre o total mostrado no botão.
+
 **Botões disponíveis** só com conexão, anfitrião presente, `running`, tempo local maior que zero e nenhum pedido pendente.
