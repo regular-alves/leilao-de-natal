@@ -68,6 +68,14 @@
   font-weight: 600;
 }
 
+/* Above the settings, aligned with their panels. */
+.settingsError {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
 /*
  * A column of its own: when the code changes size, only the width of the bid, beside it, changes,
  * and the controls stay where they are.

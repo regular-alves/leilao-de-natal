@@ -244,6 +244,7 @@ describe("controls", () => {
     expect(button("Resetar leilão")).toBeEnabled();
     expect(button("Resetar leilão")).toHaveAccessibleDescription("Apaga o item e o lance atual.");
     expect(screen.getAllByRole("button").map((each) => each.textContent)).toEqual([
+      "Configurações",
       "Iniciar leilão",
       "Desfazer",
       "Resetar leilão",
@@ -663,5 +664,190 @@ describe("in strict mode", () => {
     expect(bid()).toHaveTextContent("R$ 10");
     expect(guest.states).toHaveLength(published + 1);
     expect(guest.last()).toMatchObject({ bid: 10, turn: turn + 1, recentAccepted: ["r1"] });
+  });
+});
+
+describe("settings", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  const openSettings = () => click("Configurações");
+  const goBack = () => click("Voltar ao leilão");
+  const addValue = (value: string) => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Novo valor (R$)" }), { target: { value } });
+    click("Adicionar valor");
+  };
+  const minutes = () => screen.getByRole("textbox", { name: "Minutos" });
+  const typeMinutes = (value: string) => fireEvent.change(minutes(), { target: { value } });
+  const applyMinutes = (value: string) => {
+    typeMinutes(value);
+    fireEvent.keyDown(minutes(), { key: "Enter" });
+    advance();
+  };
+
+  /** Running for 10 s, with a guest watching. */
+  function running() {
+    open();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    advance(10_000);
+    return guest;
+  }
+
+  it("pauses the countdown, tells the phones and does not resume by itself", () => {
+    const guest = running();
+
+    openSettings();
+
+    expect(screen.getByRole("heading", { name: "Configurações" })).toHaveFocus();
+    expect(guest.last().timer.status).toBe("paused");
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    advance(30_000);
+    goBack();
+
+    expect(screen.getByRole("heading", { name: "Leilão de Natal" })).toHaveFocus();
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("00:50");
+    expect(button("Continuar")).toBeEnabled();
+  });
+
+  it("publishes the new buttons at once", () => {
+    const guest = running();
+    openSettings();
+
+    addValue("15");
+    expect(guest.last().bidValues).toEqual([5, 10, 15, 20, 50]);
+
+    click("Remover R$ 50");
+    expect(guest.last().bidValues).toEqual([5, 10, 15, 20]);
+  });
+
+  it("publishes the new total and stops the countdown on it", () => {
+    const guest = running();
+    openSettings();
+
+    applyMinutes("2");
+    goBack();
+
+    expect(guest.last()).toMatchObject({ totalSeconds: 120, timer: { status: "idle", remainingMs: 120_000 } });
+    expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("02:00");
+  });
+
+  it("does not reopen an ended auction", () => {
+    const guest = running();
+    advance(60_000);
+    openSettings();
+
+    expect(screen.getByText("O novo tempo vale depois de resetar o leilão.")).toBeInTheDocument();
+    applyMinutes("2");
+    goBack();
+
+    expect(screen.getByText("Leilão encerrado")).toBeInTheDocument();
+    expect(guest.last().timer.status).toBe("ended");
+    click("Resetar leilão");
+    expect(clock()).toHaveTextContent("02:00");
+  });
+
+  it("keeps the settings after a reload, apart from those of v1", () => {
+    localStorage.clear();
+    const view = open();
+    openSettings();
+    addValue("15");
+    applyMinutes("2");
+    view.unmount();
+
+    open();
+    const guest = addGuest();
+
+    expect(clock()).toHaveTextContent("02:00");
+    expect(guest.last()).toMatchObject({ totalSeconds: 120, bidValues: [5, 10, 15, 20, 50] });
+    expect(localStorage.getItem("leilao-de-natal:settings")).toBeNull();
+    localStorage.clear();
+  });
+
+  it("stays open on the click that refuses the time, and leaves on the next one", () => {
+    open();
+    openSettings();
+    typeMinutes("100");
+
+    // As the browser does: the press leaves the field, and then comes the click.
+    const pressBack = () => {
+      const back = button("Voltar ao leilão");
+      fireEvent.pointerDown(back);
+      fireEvent.focusOut(minutes(), { relatedTarget: back });
+      fireEvent.click(back, { detail: 1 });
+    };
+    pressBack();
+
+    expect(screen.getByText("Informe um tempo de 1 segundo a 99 minutos e 59 segundos.")).toBeInTheDocument();
+    pressBack();
+
+    expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeInTheDocument();
+  });
+
+  it("keeps answering and counting the guests", () => {
+    open();
+    openSettings();
+
+    const guest = addGuest();
+    expect(screen.getByText("1 convidado")).toBeInTheDocument();
+    const published = guest.states.length;
+    act(() => guest.channel.sendSync());
+    advance(400);
+
+    expect(guest.states).toHaveLength(published + 1);
+  });
+
+  it("still asks to confirm leaving with a bid", () => {
+    const guest = running();
+    guest.bid(10);
+
+    openSettings();
+
+    expect(fireEvent(window, new Event("beforeunload", { cancelable: true }))).toBe(false);
+  });
+
+  it("warns of a drop, and publishes what was changed meanwhile once back", () => {
+    open();
+    const guest = addGuest();
+    openSettings();
+
+    act(() => fake.drop(hostId()));
+    advance();
+    expect(screen.getByText(OFFLINE)).toHaveAttribute("role", "alert");
+    addValue("15");
+    act(() => fake.restore(hostId()));
+    advance(400);
+
+    expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument();
+    expect(guest.last().bidValues).toContain(15);
+  });
+
+  it("leaves the settings when another host takes the room", () => {
+    open();
+    const id = hostId();
+    openSettings();
+    act(() => fake.drop(id));
+    advance();
+    const other = fake.connector.host("AB3K", "host-other", {
+      onStatus: () => {},
+      onOtherHost: () => {},
+      onBid: () => {},
+      onSync: () => {},
+      onGuestCount: () => {},
+    });
+    advance(400);
+    act(() => fake.restore(id));
+    advance(1_000);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(OCCUPIED);
+    expect(screen.queryByRole("button", { name: "Voltar ao leilão" })).not.toBeInTheDocument();
+
+    act(() => other.close());
+    advance();
+    click("Tentar de novo");
+    advance(400);
+
+    expect(button("Configurações")).toBeInTheDocument();
+    expect(button("Iniciar leilão")).toBeEnabled();
   });
 });

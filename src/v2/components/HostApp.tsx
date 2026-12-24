@@ -1,17 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_SETTINGS } from "../../settings/settings";
+import { SettingsScreen } from "../../components/SettingsScreen";
 import { ablyConnector } from "../room/ablyChannel";
 import type { ConnectionStatus, RoomConnector } from "../room/channel";
 import { createHostAuction, type HostAction, hostAuctionReducer, toRoomState } from "../rules/hostAuction";
 import { parseRoomCode } from "../rules/roomCode";
 import { DENIED_TEXT } from "../rules/roomTexts";
-import { claimHostId, randomUuid } from "../storage";
+import { claimHostId, loadSettings, randomUuid, saveSettings } from "../storage";
 import styles from "./CreateRoom.module.css";
 import { Header } from "./Header";
 import { useHydrated, useRefReducer } from "./hooks";
-import { HostScreen } from "./HostScreen";
+import { HostScreen, RoomInfo } from "./HostScreen";
+import hostStyles from "./HostScreen.module.css";
 import { InvalidRoom } from "./InvalidRoom";
 import { useClock } from "./useClock";
 
@@ -37,7 +38,12 @@ export function HostApp({ sala, connector = ablyConnector }: Props) {
 type Publisher = { now: () => void; soon: () => void };
 
 function Host({ room, connector }: { room: string; connector: RoomConnector }) {
-  const [auction, apply, read] = useRefReducer(hostAuctionReducer, () => createHostAuction(DEFAULT_SETTINGS));
+  const [loaded] = useState(loadSettings);
+  const [auction, apply, read] = useRefReducer(hostAuctionReducer, () => createHostAuction(loaded));
+  const [screen, setScreen] = useState<"auction" | "settings">("auction");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Set when a time is refused; a press on the header button starts it over.
+  const timeRefusedRef = useRef(false);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [occupied, setOccupied] = useState(false);
   const [guestCount, setGuestCount] = useState(0);
@@ -49,7 +55,7 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
   const dispatch = useCallback(
     (action: HostAction) => {
       const { previous, next } = apply(action);
-      if (next.turn !== previous.turn) publisher.current?.now();
+      if (next.turn !== previous.turn || next.settings !== previous.settings) publisher.current?.now();
       else if (next.itemName !== previous.itemName) publisher.current?.soon();
     },
     [apply],
@@ -84,8 +90,11 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
       },
       onOtherHost(present) {
         setOccupied(present);
-        if (present) pause();
-        else publishNow();
+        if (present) {
+          pause();
+          // Who tries to take the room again comes back to the auction.
+          setScreen("auction");
+        } else publishNow();
       },
       onBid: (request, guestId) => dispatch({ type: "bid", request, guestId, now: Date.now() }),
       onSync: publishSoon,
@@ -103,6 +112,11 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
 
   const tick = useCallback(() => dispatch({ type: "tick", now: Date.now() }), [dispatch]);
   useClock(auction.timer.status === "running", tick);
+
+  // Saves changes only: what was just loaded is not written back.
+  useEffect(() => {
+    if (auction.settings !== loaded) saveSettings(auction.settings);
+  }, [auction.settings, loaded]);
 
   const hasBid = auction.bids.length > 0;
 
@@ -128,18 +142,64 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
     );
   }
 
+  function openSettings() {
+    dispatch({ type: "pause", now: Date.now() });
+    setScreen("settings");
+  }
+
+  function openAuction() {
+    setScreen("auction");
+    // The title is in the header, which stays mounted on both screens.
+    titleRef.current?.focus();
+  }
+
+  // As in v1: pressing "Voltar ao leilão" leaves the time fields, which may refuse what was typed.
+  // That click stays on the settings, so that the message is seen. A keyboard click has no click
+  // count and comes after the message was shown.
+  function handleHeaderClick(event: React.MouseEvent) {
+    if (screen === "auction") openSettings();
+    else if (event.detail === 0 || !timeRefusedRef.current) openAuction();
+  }
+
+  const error = status === "denied" ? DENIED_TEXT : status === "offline" ? OFFLINE_TEXT : null;
+
   return (
-    <HostScreen
-      auction={auction}
-      room={room}
-      guestCount={guestCount}
-      error={status === "denied" ? DENIED_TEXT : status === "offline" ? OFFLINE_TEXT : null}
-      disconnected={status !== "connected"}
-      onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
-      onStart={() => dispatch({ type: "start", now: Date.now() })}
-      onPause={() => dispatch({ type: "pause", now: Date.now() })}
-      onUndo={() => dispatch({ type: "undo", now: Date.now() })}
-      onReset={() => dispatch({ type: "reset", now: Date.now() })}
-    />
+    <>
+      <Header titleRef={titleRef}>
+        <RoomInfo room={room} guestCount={guestCount} />
+        <button type="button" onPointerDown={() => (timeRefusedRef.current = false)} onClick={handleHeaderClick}>
+          {screen === "auction" ? "Configurações" : "Voltar ao leilão"}
+        </button>
+      </Header>
+      {screen === "auction" ? (
+        <HostScreen
+          auction={auction}
+          room={room}
+          error={error}
+          disconnected={status !== "connected"}
+          onRename={(name) => dispatch({ type: "rename", name, now: Date.now() })}
+          onStart={() => dispatch({ type: "start", now: Date.now() })}
+          onPause={() => dispatch({ type: "pause", now: Date.now() })}
+          onUndo={() => dispatch({ type: "undo", now: Date.now() })}
+          onReset={() => dispatch({ type: "reset", now: Date.now() })}
+        />
+      ) : (
+        <>
+          {error && (
+            <p role="alert" className={`${hostStyles.error} ${hostStyles.settingsError}`}>
+              {error}
+            </p>
+          )}
+          <SettingsScreen
+            settings={auction.settings}
+            ended={auction.timer.status === "ended"}
+            onAddBidValue={(value) => dispatch({ type: "addBidValue", value, now: Date.now() })}
+            onRemoveBidValue={(value) => dispatch({ type: "removeBidValue", value, now: Date.now() })}
+            onSetTotal={(seconds) => dispatch({ type: "setTotal", seconds, now: Date.now() })}
+            onRefuseTotal={() => (timeRefusedRef.current = true)}
+          />
+        </>
+      )}
+    </>
   );
 }

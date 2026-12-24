@@ -106,7 +106,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 - [X] T022 [P] [US4] TDD em `src/v2/storage.test.ts` e `src/v2/storage.ts`: ler e gravar `leilao-v2:settings` com a validação e os padrões de `src/settings/settings.ts`, importados sem modificar
 - [X] T023 [P] [US4] TDD em `src/v2/rules/hostAuction.test.ts` e `src/v2/rules/hostAuction.ts`: `addBidValue`, `removeBidValue` e `setTotal` com as regras da 001. Só uma mudança efetiva de tempo muda `turn`
-- [ ] T024 [US4] TDD em `src/v2/components/HostApp.test.tsx`, `src/v2/components/HostApp.tsx` e `src/v2/components/room.test.tsx`: abrir Configurações pausa a contagem e reaproveita `src/components/SettingsScreen.tsx` sem modificar; se as propriedades dele não servirem, criar `src/v2/components/HostSettings.tsx`. Cobrir os dois cenários da US4: botões novos nos celulares e ajustes separados dos da v1 (depende de T022 e T023)
+- [X] T024 [US4] TDD em `src/v2/components/HostApp.test.tsx`, `src/v2/components/HostApp.tsx` e `src/v2/components/room.test.tsx`: abrir Configurações pausa a contagem e reaproveita `src/components/SettingsScreen.tsx` sem modificar; se as propriedades dele não servirem, criar `src/v2/components/HostSettings.tsx`. Cobrir os dois cenários da US4: botões novos nos celulares e ajustes separados dos da v1 (depende de T022 e T023)
 
 **Checkpoint**: as quatro histórias funcionam
 

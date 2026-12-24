@@ -1,8 +1,9 @@
-/* The acceptance scenarios of the user stories 1 to 3, with a host and two guests in the fake room. */
+/* The acceptance scenarios of the user stories 1 to 4, with a host and two guests in the fake room. */
 import { act, fireEvent, render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
 import { CreateRoom } from "./CreateRoom";
+import { AuctionApp } from "../../components/AuctionApp";
 import { GuestApp } from "./GuestApp";
 import { HostApp } from "./HostApp";
 
@@ -522,5 +523,47 @@ describe("US3: connection drops", () => {
 
     expect(room.host.screen.getByText(occupiedText)).toBeInTheDocument();
     for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 15");
+  });
+});
+
+describe("US4: values and time of the host", () => {
+  function addFifteen(screen: Screen) {
+    fireEvent.change(screen.screen.getByRole("textbox", { name: "Novo valor (R$)" }), { target: { value: "15" } });
+    screen.click("Adicionar valor");
+  }
+
+  it("1. shows the new button on the phones, which can bid with it", () => {
+    const { host, ana, beto, all } = openRoom();
+
+    host.click("Configurações");
+    addFifteen(host);
+    for (const guest of [ana, beto]) {
+      expect(guest.screen.getByRole("button", { name: "+ R$ 15" })).toBeDisabled();
+    }
+    host.click("Voltar ao leilão");
+    host.click("Iniciar leilão");
+    ana.click("+ R$ 15");
+
+    for (const screen of all) expect(screen.bid()).toBe("R$ 15");
+  });
+
+  it("2. keeps the settings of v1 and of v2 apart", () => {
+    const ofV1 = JSON.stringify({ bidValues: [100], totalSeconds: 30 });
+    localStorage.setItem("leilao-de-natal:settings", ofV1);
+    const host = openHost();
+
+    expect(host.clock()).toBe("01:00");
+    host.click("Configurações");
+    addFifteen(host);
+    const v1 = mount(<AuctionApp />);
+
+    expect(localStorage.getItem("leilao-de-natal:settings")).toBe(ofV1);
+    expect(v1.clock()).toBe("00:30");
+    expect(v1.screen.queryByRole("button", { name: "+ R$ 15" })).not.toBeInTheDocument();
+    v1.click("Configurações");
+    fireEvent.change(v1.screen.getByRole("textbox", { name: "Novo valor (R$)" }), { target: { value: "7" } });
+    v1.click("Adicionar valor");
+
+    expect(JSON.parse(localStorage.getItem("leilao-v2:settings")!).bidValues).toEqual([5, 10, 15, 20, 50]);
   });
 });
