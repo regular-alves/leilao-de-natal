@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-end;
-  column-gap: 20px;
+  column-gap: 16px;
   min-width: 0;
 }
 
@@ -19,9 +19,10 @@
   font-weight: 800;
 }
 
+/* Small enough for the address of a deployment to stay on the line of the code at 1280 px. */
 .address {
   color: var(--color-cream);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -48,8 +49,22 @@
   font-weight: 600;
 }
 
+/*
+ * A column of its own: when the code changes size, only the width of the bid, beside it, changes,
+ * and the controls stay where they are.
+ */
+.qrCode {
+  flex: none;
+  align-self: flex-start;
+}
+
+.qrCode svg {
+  display: block;
+  border-radius: 12px;
+}
+
 .bidding {
-  flex: 999 1 560px;
+  flex: 999 1 480px;
   min-width: 0;
   display: flex;
   flex-direction: column;

@@ -5,6 +5,7 @@ import { type HostAuction, toRoomState } from "../rules/hostAuction";
 import { ALERT_MS } from "../rules/alert";
 import { bidLabel, leaderText, timeLabel } from "../rules/roomTexts";
 import { Header } from "./Header";
+import { RoomQrCode } from "./RoomQrCode";
 import styles from "./HostScreen.module.css";
 
 type Props = {
@@ -36,6 +37,8 @@ export function HostScreen(props: Props) {
   const bid = formatBRL(state.bid);
   const leading = leaderText(state);
   const ended = status === "ended";
+  // Only rendered in the browser, where the address is known.
+  const address = `${window.location.origin}/v2/sala/${room}`;
 
   function undo() {
     // Without bids, "Desfazer" becomes unavailable and would leave the focus nowhere.
@@ -48,8 +51,7 @@ export function HostScreen(props: Props) {
       <Header>
         <div className={styles.room}>
           <p className={styles.roomCode}>Sala {room}</p>
-          {/* Only rendered in the browser, where the address is known. */}
-          <p className={styles.address}>{`${window.location.origin}/v2/sala/${room}`}</p>
+          <p className={styles.address}>{address}</p>
           <p className={styles.guests}>{guestCountText(guestCount)}</p>
         </div>
       </Header>
@@ -59,6 +61,9 @@ export function HostScreen(props: Props) {
             {error}
           </p>
         )}
+        <div className={styles.qrCode}>
+          <RoomQrCode room={room} address={address} large={status === "idle" && auction.bids.length === 0} />
+        </div>
         <section className={styles.bidding}>
           <label className={styles.itemField}>
             Item em leilão
