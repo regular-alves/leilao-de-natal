@@ -31,7 +31,7 @@ describe("US1 - running the auction of one item", () => {
     expect(input).toHaveAttribute("placeholder", "Ex.: Cesta de Natal");
     expect(screen.getByText("Informe o nome do item acima")).toBeInTheDocument();
     expect(screen.getByText("Lance atual")).toBeInTheDocument();
-    expect(bid()).toHaveTextContent("R$ 0");
+    expect(bid().textContent).toBe("R$ 0");
     expect(bidButtons().map((button) => button.textContent)).toEqual([
       "+ R$ 5",
       "+ R$ 10",
@@ -65,7 +65,7 @@ describe("US1 - running the auction of one item", () => {
 
     click("+ R$ 10");
 
-    expect(bid()).toHaveTextContent("R$ 30");
+    expect(bid().textContent).toBe("R$ 30");
     expect(clock()).toHaveTextContent("01:00");
     advance(1_000);
     expect(clock()).toHaveTextContent("00:59");
@@ -91,7 +91,7 @@ describe("US1 - running the auction of one item", () => {
     render(<AuctionApp />);
     click("+ R$ 5");
 
-    expect(bid()).toHaveTextContent("R$ 5");
+    expect(bid().textContent).toBe("R$ 5");
     expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
     advance(1_000);
     expect(clock()).toHaveTextContent("00:59");
@@ -105,7 +105,7 @@ describe("US1 - running the auction of one item", () => {
 
     click("+ R$ 50");
 
-    expect(bid()).toHaveTextContent("R$ 50");
+    expect(bid().textContent).toBe("R$ 50");
     expect(clock()).toHaveTextContent("01:00");
     advance(1_000);
     expect(clock()).toHaveTextContent("00:59");
@@ -120,7 +120,7 @@ describe("US1 - running the auction of one item", () => {
 
     expect(screen.getByText("Arrematado!")).toBeInTheDocument();
     expect(screen.getByText("Leilão encerrado")).toBeInTheDocument();
-    expect(bid()).toHaveTextContent("R$ 30");
+    expect(bid().textContent).toBe("R$ 30");
     expect(clock()).toHaveTextContent("00:00");
     for (const button of bidButtons()) expect(button).toBeDisabled();
     expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeDisabled();
@@ -134,7 +134,7 @@ describe("US1 - running the auction of one item", () => {
 
     expect(screen.getByText("Encerrado sem lances")).toBeInTheDocument();
     click("+ R$ 5");
-    expect(bid()).toHaveTextContent("R$ 0");
+    expect(bid().textContent).toBe("R$ 0");
   });
 });
 
@@ -174,7 +174,7 @@ describe("auction screen", () => {
 
     click("+ R$ 5");
 
-    expect(bid()).toHaveTextContent("R$ 20");
+    expect(bid().textContent).toBe("R$ 20");
     expect(screen.getByText("Arrematado!")).toBeInTheDocument();
   });
 
