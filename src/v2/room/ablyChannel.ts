@@ -99,18 +99,22 @@ export const ablyConnector: RoomConnector = {
       events.onGuestCount(new Set(guests.map((member) => member.clientId)).size);
     }
 
-    function listen() {
-      lances
-        .subscribe("bid", ({ data, clientId: author }) => {
-          const bid = parseBidRequest(data);
-          if (bid && author && !link.isClosed()) events.onBid(bid, author);
-        })
-        .catch(ignore);
-      lances
-        .subscribe("sync", ({ data, clientId: author }) => {
-          if (parseSync(data) && author && !link.isClosed()) events.onSync(author);
-        })
-        .catch(ignore);
+    /** Resolves when the channel is attached, so what the guests send from then on arrives. */
+    async function listen() {
+      await Promise.all([
+        lances
+          .subscribe("bid", ({ data, clientId: author }) => {
+            const bid = parseBidRequest(data);
+            if (bid && author && !link.isClosed()) events.onBid(bid, author);
+          })
+          .catch(ignore),
+        lances
+          .subscribe("sync", ({ data, clientId: author }) => {
+            if (parseSync(data) && author && !link.isClosed()) events.onSync(author);
+          })
+          .catch(ignore),
+      ]);
+      if (link.isClosed()) return;
       lances.presence.subscribe(() => void countGuests().catch(ignore)).catch(ignore);
       countGuests().catch(ignore);
     }
@@ -125,8 +129,8 @@ export const ablyConnector: RoomConnector = {
       await estado.presence.enter({ role: "host" });
       if (link.isClosed()) return;
       hosting = true;
-      listen();
-      events.onOtherHost(false);
+      await listen();
+      if (!link.isClosed()) events.onOtherHost(false);
     }
 
     // Only the first time: after that, the SDK re-enters the presence by itself.

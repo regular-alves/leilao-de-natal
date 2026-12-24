@@ -277,6 +277,20 @@ describe("host", () => {
     expect(events.onGuestCount).toHaveBeenLastCalledWith(0);
   });
 
+  it("reports the free room only when it is already listening to the guests", async () => {
+    const { estado, lances, events } = connectHost();
+    const attached: (() => void)[] = [];
+    lances.subscribe = () => new Promise<void>((resolve) => attached.push(resolve));
+
+    estado.emit("attached");
+    await settle();
+    expect(events.onOtherHost).not.toHaveBeenCalled();
+
+    attached.forEach((resolve) => resolve());
+    await settle();
+    expect(events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it("does not take over a room with another host", async () => {
     const { client, channel, events, estado, lances } = connectHost();
     estado.members = [{ clientId: "host-2", data: { role: "host" } }];
