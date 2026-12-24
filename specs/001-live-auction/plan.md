@@ -22,13 +22,13 @@ resultado. A contagem guarda o horário de término e calcula o restante pelo re
 **Testing**: Vitest 5 com jsdom 31, Testing Library e user-event, com relógio simulado; QA no navegador com Playwright
 
 **Target Platform**: navegadores de computador atuais; o site também se adapta a celulares e tablets. Hospedagem estática
-no GitHub Pages
+na Vercel
 
 **Project Type**: aplicação web estática de uma página
 
 **Performance Goals**: novo lance visível em até 0,2 s; tempo mostrado a no máximo 1 s do real
 
-**Constraints**: sem servidor; funciona sem internet depois de aberta; funciona sob `basePath`; item, lance e tempo
+**Constraints**: sem servidor; funciona sem internet depois de aberta; item, lance e tempo
 visíveis juntos em 1280 × 720
 
 **Scale/Scope**: um operador, um aparelho, duas telas e um leilão por vez
@@ -44,7 +44,7 @@ visíveis juntos em 1280 × 720
 | III. Trustworthy Bids and Timer | Regras em `src/auction/` e `src/settings/`, sem React nem DOM; horário de término comparado ao relógio; toda ação confere primeiro se o tempo acabou; aviso junto a Resetar | OK | OK |
 | IV. Faithful and Accessible Interface | Cores, fontes, textos e festão do protótipo; foco visível, nomes acessíveis e movimento reduzido | OK | OK |
 | V. Simplicity | Três dependências em execução, um reducer, sem biblioteca de estado, de estilo ou de rotas | OK | OK |
-| Technical Constraints | `basePath` por variável de ambiente; nada é carregado sob demanda depois de abrir a página | OK | OK |
+| Technical Constraints | Export estático na raiz do domínio; nada é carregado sob demanda depois de abrir a página | OK | OK |
 
 Nenhuma violação. Os controles indisponíveis usam a opacidade de 40% do protótipo; o critério de contraste das WCAG
 exclui componentes inativos.
@@ -96,7 +96,7 @@ specs/001-live-auction/
 
 ```text
 package.json, package-lock.json
-next.config.ts               # export estático e basePath
+next.config.ts               # export estático
 tsconfig.json                # modo estrito
 eslint.config.mjs
 vitest.config.mts

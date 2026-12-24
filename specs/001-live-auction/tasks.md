@@ -27,7 +27,7 @@ configuração e estilo visual dispensam teste.
 **Purpose**: criar o projeto e deixar testes, lint e build funcionando
 
 - [X] T001 Criar `package.json` e `package-lock.json` com os scripts `dev` (`next dev`), `build` (`next build`), `lint` (`eslint`) e `test` (`vitest run`), `engines.node` `>=24.15` e as versões da seção 1 de `research.md`; em execução, só `next`, `react` e `react-dom`. Incluir `node_modules/`, `.next/`, `out/`, `next-env.d.ts` e `*.tsbuildinfo` no `.gitignore`
-- [X] T002 Criar `tsconfig.json` com `strict: true` e `next.config.ts` com `output: "export"` e `basePath` lido de `process.env.BASE_PATH`, vazio por padrão
+- [X] T002 Criar `tsconfig.json` com `strict: true` e `next.config.ts` com `output: "export"`
 - [X] T003 [P] Criar `eslint.config.mjs` com `eslint-config-next/core-web-vitals` e `eslint-config-next/typescript`, ignorando `.next/`, `out/` e `next-env.d.ts`
 - [X] T004 [P] Criar `vitest.config.mts` (plugin React, ambiente `jsdom`, testes em `src/**/*.test.{ts,tsx}`) e `vitest.setup.ts` (jest-dom, limpeza da tela, dos relógios simulados e do `localStorage` após cada teste)
 
@@ -109,8 +109,8 @@ configuração e estilo visual dispensam teste.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T024 [P] Escrever em `README.md`, em pt-BR, o que é o site, como usar no evento (inclusive a preferência por computador), como desenvolver e como gerar o site com `BASE_PATH=/leilao-de-natal`
-- [ ] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido, uso sem internet a partir de `out/` e build com `BASE_PATH`; corrigir o que falhar, começando por um teste quando for comportamento
+- [ ] T024 [P] Escrever em `README.md`, em pt-BR, o que é o site, como usar no evento (inclusive a preferência por computador), como desenvolver e como gerar o site
+- [ ] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido e uso sem internet a partir de `out/`; corrigir o que falhar, começando por um teste quando for comportamento
 
 ---
 

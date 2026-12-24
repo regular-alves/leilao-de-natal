@@ -15,7 +15,6 @@ npm run dev     # http://localhost:3000
 npm test
 npm run lint
 npm run build                              # gera out/
-BASE_PATH=/leilao-de-natal npm run build   # links e arquivos sob /leilao-de-natal
 ```
 
 Resultado esperado: todos terminam sem erro.

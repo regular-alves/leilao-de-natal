@@ -69,11 +69,14 @@ confirmou que o conjunto escolhido passa em testes, lint e build estático com `
 - **Alternatives considered**: o `<link>` do protótipo criaria um serviço externo em execução. Tailwind seria uma
   ferramenta a mais para duas telas.
 
-## 9. Endereço base
+## 9. Hospedagem
 
-- **Decision**: `basePath` lido de `BASE_PATH` no build, vazio por padrão.
-- **Rationale**: `npm run dev` continua em `/`, como o QA espera, e o build do GitHub Pages usa `/leilao-de-natal`.
-- **Alternatives considered**: fixar o caminho mudaria o endereço local e quebraria com um domínio próprio.
+- **Decision**: Vercel, na raiz do domínio, ainda com `output: "export"` e sem `basePath`. Decisão do dono em 2026-12-24,
+  no lugar do GitHub Pages.
+- **Rationale**: o leilão roda inteiro no navegador, então o site continua só com arquivos estáticos. Sem subcaminho, a
+  configuração de `basePath` deixa de ter uso.
+- **Alternatives considered**: usar recursos de servidor da Vercel contraria a constituição e não traria ganho para um
+  único aparelho.
 
 ## 10. Entradas numéricas
 
@@ -86,5 +89,5 @@ confirmou que o conjunto escolhido passa em testes, lint e build estático com `
 
 ## Fora deste plano
 
-A publicação no GitHub Pages não está na especificação e não há workflow no repositório. O plano deixa o build pronto
-para isso, sem criar a automação.
+A publicação não está na especificação. O plano deixa o build pronto para a Vercel; conectar o projeto e publicar cabe ao
+dono.
