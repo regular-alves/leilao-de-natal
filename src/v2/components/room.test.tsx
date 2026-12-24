@@ -1,0 +1,191 @@
+/* The acceptance scenarios of the user story 1, with a host and two guests in the fake room. */
+import { act, fireEvent, render, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
+import { CreateRoom } from "./CreateRoom";
+import { GuestApp } from "./GuestApp";
+import { HostApp } from "./HostApp";
+
+const push = vi.fn<(address: string) => void>();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+let fake: FakeRoom;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  push.mockReset();
+  fake = createFakeRoom();
+});
+
+function advance(ms = 1) {
+  act(() => void vi.advanceTimersByTime(ms));
+}
+
+/** A screen of its own, to look only inside it. */
+function mount(element: React.ReactElement) {
+  const { container } = render(element, { container: document.body.appendChild(document.createElement("div")) });
+  advance();
+  const screen = within(container);
+  return {
+    screen,
+    click(name: string) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      advance();
+    },
+    bid: () => screen.getByTestId("current-bid").textContent,
+    clock: () => screen.getByRole("timer").textContent,
+    notices: () => screen.getByTestId("notices").textContent,
+  };
+}
+
+const openHost = (sala = "AB3K") => mount(<HostApp sala={sala} connector={fake.connector} />);
+
+function openGuest(name: string, sala = "AB3K") {
+  // Each phone has its own storage.
+  localStorage.clear();
+  const guest = mount(<GuestApp sala={sala} connector={fake.connector} />);
+  fireEvent.change(guest.screen.getByRole("textbox", { name: "Seu nome" }), { target: { value: name } });
+  guest.click("Entrar no leilão");
+  return guest;
+}
+
+type Screen = ReturnType<typeof mount>;
+
+function openRoom() {
+  const host = openHost();
+  const ana = openGuest("Ana");
+  const beto = openGuest("Beto");
+  advance(400);
+  return { host, ana, beto, all: [host, ana, beto] };
+}
+
+function expectOnAll(screens: Screen[], ...texts: string[]) {
+  for (const { screen } of screens) {
+    for (const text of texts) expect(screen.getByText(text)).toBeInTheDocument();
+  }
+}
+
+/** Brings the bid to R$ 20, with the countdown running. */
+function startAtTwenty({ host, ana }: ReturnType<typeof openRoom>) {
+  host.click("Iniciar leilão");
+  ana.click("+ R$ 20");
+}
+
+describe("US1: auction with bids from the phones", () => {
+  it("1. creates a room and takes the host to it, showing the code and the address", () => {
+    const home = mount(<CreateRoom />);
+
+    home.click("Criar leilão");
+
+    const sala = push.mock.calls[0][0].replace("/v2/host/", "");
+    const host = openHost(sala);
+    expect(host.screen.getByText(`Sala ${sala}`)).toBeInTheDocument();
+    expect(host.screen.getByText(`${window.location.origin}/v2/sala/${sala}`)).toBeInTheDocument();
+  });
+
+  it("2. shows the auction to who enters and counts the guests on the host", () => {
+    const host = openHost();
+    expect(host.screen.getByText("Nenhum convidado")).toBeInTheDocument();
+
+    const ana = openGuest("Ana");
+    advance(400);
+
+    expect(host.screen.getByText("1 convidado")).toBeInTheDocument();
+    expectOnAll([ana], "Lance atual", "Ainda sem lances", "Pronto para começar");
+    expect(ana.bid()).toBe("R$ 0");
+    expect(ana.clock()).toBe("01:00");
+    for (const value of [5, 10, 20, 50]) {
+      expect(ana.screen.getByRole("button", { name: `+ R$ ${value}` })).toBeDisabled();
+    }
+    openGuest("Beto");
+    expect(host.screen.getByText("2 convidados")).toBeInTheDocument();
+  });
+
+  it("3. starts the countdown on all screens and frees the bids", () => {
+    const { host, ana, beto, all } = openRoom();
+
+    host.click("Iniciar leilão");
+    advance(5_000);
+
+    expectOnAll(all, "Tempo restante");
+    for (const screen of all) expect(screen.clock()).toBe("00:55");
+    for (const guest of [ana, beto]) {
+      expect(guest.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+    }
+  });
+
+  it("4. shows the bid of Ana on all screens and restarts the countdown", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    advance(30_000);
+
+    room.ana.click("+ R$ 10");
+
+    expectOnAll([room.host, room.beto], "Ana está na frente");
+    expect(room.ana.notices()).toContain("Lance aceito!");
+    expect(room.ana.notices()).toContain("Você está na frente!");
+    for (const screen of room.all) {
+      expect(screen.bid()).toBe("R$ 30");
+      expect(screen.clock()).toBe("01:00");
+    }
+  });
+
+  it("5. accepts only the first of two bids made almost together", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    const { ana, beto, all } = room;
+
+    act(() => {
+      fireEvent.click(ana.screen.getByRole("button", { name: "+ R$ 5" }));
+      fireEvent.click(beto.screen.getByRole("button", { name: "+ R$ 5" }));
+    });
+    advance();
+
+    for (const screen of all) expect(screen.bid()).toBe("R$ 25");
+    expectOnAll([room.host, beto], "Ana está na frente");
+    expect(ana.notices()).toContain("Lance aceito!");
+    expect(beto.notices()).toContain("O leilão mudou antes do seu lance. Confira o valor e tente de novo.");
+  });
+
+  it("6. names the winner on all screens and accepts no more bids", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    room.ana.click("+ R$ 10");
+
+    advance(61_000);
+
+    expectOnAll(room.all, "Arrematado por Ana!", "Leilão encerrado");
+    expect(room.ana.notices()).toContain("Você arrematou!");
+    expect(room.beto.notices()).not.toContain("Você arrematou!");
+    for (const screen of room.all) expect(screen.bid()).toBe("R$ 30");
+    for (const guest of [room.ana, room.beto]) {
+      expect(guest.screen.getByRole("button", { name: "+ R$ 5" })).toBeDisabled();
+    }
+  });
+
+  it("7. ends without bids on all screens", () => {
+    const { host, all } = openRoom();
+    host.click("Iniciar leilão");
+
+    advance(61_000);
+
+    expectOnAll(all, "Encerrado sem lances");
+  });
+
+  it("8. shows the current situation in up to 3 seconds to who enters during the auction", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    advance(10_000);
+    fake.setDelay(500);
+
+    const caio = openGuest("Caio");
+    advance(3_000);
+
+    expect(caio.bid()).toBe("R$ 20");
+    expect(caio.screen.getByText("Ana está na frente")).toBeInTheDocument();
+    expect(caio.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+    // Within 1 s of the host's clock.
+    const seconds = (screen: Screen) => Number(screen.clock()!.slice(3));
+    expect(Math.abs(seconds(caio) - seconds(room.host))).toBeLessThanOrEqual(1);
+  });
+});
