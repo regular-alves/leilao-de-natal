@@ -70,8 +70,8 @@ configuração e estilo visual dispensam teste.
 
 **Independent Test**: cenário 2 do `quickstart.md`
 
-- [ ] T014 [US2] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: `undo` remove o último lance sem mudar `timer`, não tem efeito sem lances e é recusado em `ended` ou com o tempo já vencido; `reset` funciona em qualquer situação, limpa nome e lances, volta a `idle` e não muda `settings`. Cobrir também o fim sem lances depois de desfazer todos
-- [ ] T015 [US2] TDD em `src/components/AuctionApp.test.tsx`, `src/components/AuctionScreen.tsx` e `src/components/AuctionScreen.module.css`: botões "Desfazer" (indisponível sem lances ou no encerramento) e "Resetar leilão" (sempre disponível, sem confirmação), com o aviso "Apaga o item e o lance atual." visível e associado por `aria-describedby`. Testar os cinco cenários de aceitação da US2 e conferir que 1280 × 720 continua sem rolagem para item, lance e tempo
+- [X] T014 [US2] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: `undo` remove o último lance sem mudar `timer`, não tem efeito sem lances e é recusado em `ended` ou com o tempo já vencido; `reset` funciona em qualquer situação, limpa nome e lances, volta a `idle` e não muda `settings`. Cobrir também o fim sem lances depois de desfazer todos
+- [X] T015 [US2] TDD em `src/components/AuctionApp.test.tsx`, `src/components/AuctionScreen.tsx` e `src/components/AuctionScreen.module.css`: botões "Desfazer" (indisponível sem lances ou no encerramento) e "Resetar leilão" (sempre disponível, sem confirmação), com o aviso "Apaga o item e o lance atual." visível e associado por `aria-describedby`. Testar os cinco cenários de aceitação da US2 e conferir que 1280 × 720 continua sem rolagem para item, lance e tempo
 
 **Checkpoint**: vários itens podem ser leiloados em sequência
 
@@ -83,13 +83,13 @@ configuração e estilo visual dispensam teste.
 
 **Independent Test**: cenários 3 e 4 do `quickstart.md`
 
-- [ ] T016 [P] [US3] TDD em `src/settings/settings.test.ts` e `src/settings/settings.ts`: validação pura que devolve o valor ou o motivo da recusa. `bidValues`: "Inteiros de 1 a 999.999.999, sem repetição, em ordem crescente, com pelo menos um item". `totalSeconds`: "Inteiro de 1 a 5999 (00:01 a 99:59)", com minutos de 0 a 99 e segundos de 0 a 59. Aceitar só algarismos: recusar vazio, `-1`, `1,5`, `1.000`, `1e3` e letras. Incluir a validação de um objeto `Settings` de origem desconhecida
-- [ ] T017 [US3] TDD em `src/settings/storage.test.ts` e `src/settings/storage.ts`: ler e gravar conforme `contracts/settings-storage.md`, na chave `leilao-de-natal:settings`; valem os padrões por inteiro com chave ausente, JSON ilegível, regra violada ou erro de acesso, e um erro ao gravar é ignorado (depende de T016)
-- [ ] T018 [US3] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: ações `addBidValue`, `removeBidValue` e `setTotal`. Entradas inválidas e a remoção do último valor não têm efeito; `setTotal` com novo valor volta a `idle` mantendo nome e lances, não reabre `ended` e, nesse caso, vale no `reset`; com valor igual, não tem efeito. Cobrir desfazer um lance cujo valor foi removido e desfazer depois de mudar o tempo (depende de T016)
-- [ ] T019 [US3] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: alternar telas pelo botão do cabeçalho, com `pause` ao abrir Configurações e foco no título da tela aberta; detectar a hidratação com `useSyncExternalStore`, montar o leilão com as configurações lidas e gravar cada mudança. Testar que item, lance e tempo sobrevivem à ida e volta, que a contagem só segue por ação do operador e que remontar mantém as configurações, mas não o leilão (depende de T017 e T018)
-- [ ] T020 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: seção "Valores de lance", com adicionar (botão e Enter), remover, foco no campo após remover, último valor protegido com aviso e as mensagens de erro de `contracts/ui.md` em `role="alert"`
-- [ ] T021 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: campos "Minutos" e "Segundos", aplicados ao sair do par ou com Enter, nunca ao passar de um para o outro; tempo inválido volta ao último válido com a mensagem; texto próprio com o leilão encerrado. Testar os cenários 5, 6 e 8 da US3 pela tela
-- [ ] T022 [US3] Criar `src/components/SettingsScreen.module.css` conforme a tela Configurações de `docs/design/Main.dc.html`, com espaço reservado para as mensagens e adaptação a telas estreitas
+- [X] T016 [P] [US3] TDD em `src/settings/settings.test.ts` e `src/settings/settings.ts`: validação pura que devolve o valor ou o motivo da recusa. `bidValues`: "Inteiros de 1 a 999.999.999, sem repetição, em ordem crescente, com pelo menos um item". `totalSeconds`: "Inteiro de 1 a 5999 (00:01 a 99:59)", com minutos de 0 a 99 e segundos de 0 a 59. Aceitar só algarismos: recusar vazio, `-1`, `1,5`, `1.000`, `1e3` e letras. Incluir a validação de um objeto `Settings` de origem desconhecida
+- [X] T017 [US3] TDD em `src/settings/storage.test.ts` e `src/settings/storage.ts`: ler e gravar conforme `contracts/settings-storage.md`, na chave `leilao-de-natal:settings`; valem os padrões por inteiro com chave ausente, JSON ilegível, regra violada ou erro de acesso, e um erro ao gravar é ignorado (depende de T016)
+- [X] T018 [US3] TDD em `src/auction/auction.test.ts` e `src/auction/auction.ts`: ações `addBidValue`, `removeBidValue` e `setTotal`. Entradas inválidas e a remoção do último valor não têm efeito; `setTotal` com novo valor volta a `idle` mantendo nome e lances, não reabre `ended` e, nesse caso, vale no `reset`; com valor igual, não tem efeito. Cobrir desfazer um lance cujo valor foi removido e desfazer depois de mudar o tempo (depende de T016)
+- [X] T019 [US3] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: alternar telas pelo botão do cabeçalho, com `pause` ao abrir Configurações e foco no título da tela aberta; detectar a hidratação com `useSyncExternalStore`, montar o leilão com as configurações lidas e gravar cada mudança. Testar que item, lance e tempo sobrevivem à ida e volta, que a contagem só segue por ação do operador e que remontar mantém as configurações, mas não o leilão (depende de T017 e T018)
+- [X] T020 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: seção "Valores de lance", com adicionar (botão e Enter), remover, foco no campo após remover, último valor protegido com aviso e as mensagens de erro de `contracts/ui.md` em `role="alert"`
+- [X] T021 [US3] TDD em `src/components/SettingsScreen.test.tsx`, `src/components/SettingsScreen.tsx` e `src/components/AuctionApp.tsx`: campos "Minutos" e "Segundos", aplicados ao sair do par ou com Enter, nunca ao passar de um para o outro; tempo inválido volta ao último válido com a mensagem; texto próprio com o leilão encerrado. Testar os cenários 5, 6 e 8 da US3 pela tela
+- [X] T022 [US3] Criar `src/components/SettingsScreen.module.css` conforme a tela Configurações de `docs/design/Main.dc.html`, com espaço reservado para as mensagens e adaptação a telas estreitas
 
 **Checkpoint**: os ajustes mudam o leilão e continuam depois de recarregar
 
@@ -101,7 +101,7 @@ configuração e estilo visual dispensam teste.
 
 **Independent Test**: cenário 5 do `quickstart.md`, em um computador
 
-- [ ] T023 [US4] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: ouvinte de `beforeunload` que chama `preventDefault()`, ativo só com lance atual maior que zero. Testar com lance, em "Arrematado!", na tela Configurações, sem lance, depois de desfazer tudo e depois de resetar
+- [X] T023 [US4] TDD em `src/components/AuctionApp.test.tsx` e `src/components/AuctionApp.tsx`: ouvinte de `beforeunload` que chama `preventDefault()`, ativo só com lance atual maior que zero. Testar com lance, em "Arrematado!", na tela Configurações, sem lance, depois de desfazer tudo e depois de resetar
 
 **Checkpoint**: as quatro histórias funcionam
 
@@ -109,8 +109,8 @@ configuração e estilo visual dispensam teste.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T024 [P] Escrever em `README.md`, em pt-BR, o que é o site, como usar no evento (inclusive a preferência por computador), como desenvolver e como gerar o site
-- [ ] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido e uso sem internet a partir de `out/`; corrigir o que falhar, começando por um teste quando for comportamento
+- [X] T024 [P] Escrever em `README.md`, em pt-BR, o que é o site, como usar no evento (inclusive a preferência por computador), como desenvolver e como gerar o site
+- [X] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido e uso sem internet a partir de `out/`; corrigir o que falhar, começando por um teste quando for comportamento
 
 ---
 

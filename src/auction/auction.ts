@@ -1,4 +1,4 @@
-import type { Settings } from "../settings/settings";
+import { isValidBidValue, isValidTotalSeconds, type Settings } from "../settings/settings";
 
 export type Timer =
   | { status: "idle" }
@@ -25,6 +25,11 @@ export type AuctionAction = { now: number } & (
   | { type: "pause" }
   | { type: "rename"; name: string }
   | { type: "bid"; value: number }
+  | { type: "undo" }
+  | { type: "reset" }
+  | { type: "addBidValue"; value: number }
+  | { type: "removeBidValue"; value: number }
+  | { type: "setTotal"; seconds: number }
 );
 
 export function createInitialState(settings: Settings): AppState {
@@ -37,6 +42,10 @@ export function createInitialState(settings: Settings): AppState {
 
 function withAuction(state: AppState, now: number, changes: Partial<Auction>): AppState {
   return { ...state, now, auction: { ...state.auction, ...changes } };
+}
+
+function withBidValues(state: AppState, now: number, bidValues: number[]): AppState {
+  return { ...state, now, settings: { ...state.settings, bidValues } };
 }
 
 function expire(state: AppState, now: number): AppState {
@@ -75,5 +84,30 @@ export function auctionReducer(previous: AppState, action: AuctionAction): AppSt
         bids: [...state.auction.bids, action.value],
         timer: { status: "running", endsAt: now + totalMs },
       });
+    case "undo":
+      if (timer.status === "ended" || state.auction.bids.length === 0) return state;
+      return withAuction(state, now, { bids: state.auction.bids.slice(0, -1) });
+    case "reset":
+      return { ...createInitialState(state.settings), now };
+    case "addBidValue": {
+      const { bidValues } = state.settings;
+      if (!isValidBidValue(action.value) || bidValues.includes(action.value)) return state;
+      return withBidValues(state, now, [...bidValues, action.value].sort((a, b) => a - b));
+    }
+    case "removeBidValue": {
+      const { bidValues } = state.settings;
+      if (bidValues.length === 1 || !bidValues.includes(action.value)) return state;
+      return withBidValues(state, now, bidValues.filter((value) => value !== action.value));
+    }
+    case "setTotal": {
+      const { seconds } = action;
+      if (!isValidTotalSeconds(seconds) || seconds === state.settings.totalSeconds) return state;
+      // An ended auction stays ended: the new total applies after a reset.
+      const stopped: Timer = timer.status === "ended" ? timer : { status: "idle" };
+      return {
+        ...withAuction(state, now, { timer: stopped }),
+        settings: { ...state.settings, totalSeconds: seconds },
+      };
+    }
   }
 }
