@@ -74,7 +74,8 @@
 /* The gold outline of the rest of the app is too faint on the cream chip. */
 .remove:focus-visible {
   outline-color: var(--color-red-text);
-  outline-offset: 0;
+  /* Inwards, so that the whole ring stays on the cream. */
+  outline-offset: -3px;
 }
 
 /* Space kept for a message, so that showing it does not move the controls. */
