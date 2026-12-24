@@ -3,7 +3,8 @@
 ## Core Principles
 
 ### I. Static and Single-Device
-- The app MUST be a static site that works on GitHub Pages, with no server code at run time.
+- The app MUST be a static site hosted on Vercel, with no server code at run time: no functions,
+  middleware or other Vercel service that runs or stores data on a server.
 - One operator runs the auction on one device. Auction data MUST stay in that browser.
 - The project MUST NOT add a backend, a database, user accounts, an external data service or sync
   between devices without an amendment to this constitution.
@@ -56,7 +57,6 @@ Rationale: this is a small app for one event, and each extra part is one more th
 
 - The stack is Next.js with TypeScript in strict mode, managed with npm and built as a static export.
 - Code, identifiers and file names MUST be in English.
-- Links and assets MUST work under the site's base path.
 - Once loaded, the auction MUST keep working without an internet connection until the page is
   closed or reloaded.
 - Stack-specific instructions for the agents live in `.claude/kit.md`, which MUST NOT contradict this
@@ -82,4 +82,4 @@ Rationale: this is a small app for one event, and each extra part is one more th
 - Every plan MUST pass the Constitution Check, and every review MUST verify compliance. A violation
   blocks approval unless the plan justifies it and the owner accepts it.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24
+**Version**: 1.1.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24

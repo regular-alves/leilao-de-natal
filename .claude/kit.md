@@ -5,12 +5,11 @@
 - Code, identifiers and file names in English; every text the user sees in pt-BR.
 - `package.json` must provide the `test`, `lint`, `build` and `dev` scripts. `npm test` runs once and exits (no watch
   mode).
-- Hosted on GitHub Pages, which serves static files only: Next.js runs with `output: 'export'` and `npm run build`
-  writes the site to `out/`.
+- Hosted on Vercel, at the root of the domain, as static files only: Next.js runs with `output: 'export'` and
+  `npm run build` writes the site to `out/`.
 - Nothing may need a server at run time: no Server Actions, middleware/proxy, cookies or headers, ISR, or route
   handlers that depend on the request. Dynamic routes need `generateStaticParams`; `next/image` needs
   `unoptimized: true` or a custom loader.
-- Links and assets must work under the site's base path (`basePath`), not only at `/`.
 - The auction is run on a single device: one person records the bids. All data stays in that browser; no backend,
   external data service or sync between devices.
 - Visual reference: `docs/design/Main.dc.html` holds both screens (auction and settings); `Configuracoes.dc.html` only
@@ -24,7 +23,6 @@
 - Nothing depends on a server at run time, and `npm run build` still produces the static export.
 - Screens match the reference in `docs/design/`, including focus outlines, `aria-*` and reduced motion.
 - No secret in the code or in environment variables used by the build: everything published is public.
-- No hard-coded absolute path that ignores `basePath` (plain `<img>`, `fetch`, CSS URLs).
 
 ## QA
 - The app runs at http://localhost:3000. There is no login; `app.loginPath` is just the home page.
