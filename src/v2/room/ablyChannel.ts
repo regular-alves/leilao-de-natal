@@ -6,6 +6,8 @@ import type { ConnectionStatus, RoomConnector } from "./channel";
 const AUTH_URL = "/api/v2/ably-token";
 /** The SDK could not get the permission from `AUTH_URL`. */
 const AUTH_REQUEST_FAILED = 80019;
+/** How long the host waits to try again to enter the room. */
+const RETRY_MS = 2000;
 
 type Member = { clientId: string; data?: unknown };
 
@@ -133,14 +135,21 @@ export const ablyConnector: RoomConnector = {
       if (!link.isClosed()) events.onOtherHost(false);
     }
 
-    // Only the first time: after that, the SDK re-enters the presence by itself.
-    estado.on("attached", () => {
-      if (looked) return;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+
+    function enterRoom() {
+      clearTimeout(retry);
+      if (looked || link.isClosed()) return;
       looked = true;
       takeOver().catch(() => {
         looked = false;
+        // A refused entry (a limit of the service, say) may leave the channel attached.
+        retry = setTimeout(enterRoom, RETRY_MS);
       });
-    });
+    }
+
+    // Only until it gets in: after that, the SDK re-enters the presence by itself.
+    estado.on("attached", enterRoom);
     estado.attach().catch(ignore);
 
     return {
