@@ -160,6 +160,17 @@ describe("auction", () => {
     expect(bidButton(5)).toBeDisabled();
   });
 
+  it("warns in the last 10 seconds", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+
+    advance(49_000);
+    expect(clock()).not.toHaveAttribute("data-alert");
+    advance(1_000);
+    expect(clock()).toHaveAttribute("data-alert");
+  });
+
   it("sends the bid with the turn on the screen and blocks the buttons", () => {
     const host = addHost();
     enter();

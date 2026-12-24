@@ -1,11 +1,10 @@
 import type { CSSProperties } from "react";
 import { formatBRL, formatClock } from "../../format/format";
 import { type HostAuction, toRoomState } from "../rules/hostAuction";
+import { ALERT_MS } from "../rules/alert";
 import { bidLabel, leaderText, timeLabel } from "../rules/roomTexts";
 import { Header } from "./Header";
 import styles from "./HostScreen.module.css";
-
-const ALERT_MS = 10_000;
 
 type Props = {
   auction: HostAuction;

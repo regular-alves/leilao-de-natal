@@ -141,6 +141,16 @@ describe("auction", () => {
     expect(clock()).toHaveTextContent("00:45");
   });
 
+  it("warns in the last 10 seconds", () => {
+    open();
+    click("Iniciar leilão");
+
+    advance(49_000);
+    expect(clock()).not.toHaveAttribute("data-alert");
+    advance(1_000);
+    expect(clock()).toHaveAttribute("data-alert");
+  });
+
   it("accepts a bid, shows the leader and publishes it", () => {
     open();
     const guest = addGuest();

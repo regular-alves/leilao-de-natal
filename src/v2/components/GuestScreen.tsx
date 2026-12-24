@@ -2,10 +2,9 @@ import { type CSSProperties, useId, useRef, useState } from "react";
 import { formatBRL, formatClock } from "../../format/format";
 import { canBid, type GuestView, localRemainingMs } from "../rules/guestView";
 import { MAX_NAME_LENGTH } from "../rules/messages";
+import { ALERT_MS } from "../rules/alert";
 import { bidLabel, guestNotices, leaderText, timeLabel } from "../rules/roomTexts";
 import styles from "./GuestScreen.module.css";
-
-const ALERT_MS = 10_000;
 
 type EntryProps = {
   initialName: string;
