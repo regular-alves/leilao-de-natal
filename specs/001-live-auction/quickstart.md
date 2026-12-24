@@ -14,7 +14,7 @@ npm run dev     # http://localhost:3000
 ```bash
 npm test
 npm run lint
-npm run build                              # gera out/
+npm run build                              # "/" aparece como estática (○)
 ```
 
 Resultado esperado: todos terminam sem erro.
@@ -42,7 +42,7 @@ Para encurtar a espera, use um tempo de 5 a 15 segundos. Textos exatos: [contrac
   um lance de muitos dígitos.
 - **Teclado**: percorra as duas telas com Tab, Enter e Espaço; o foco está sempre visível.
 - **Movimento reduzido**: as luzes do festão param.
-- **Sem internet**: usando o site gerado em `out/`, desligue a rede depois de abrir e conduza um leilão, passando pelas
+- **Sem internet**: com `npm run build` e `npm start`, desligue a rede depois de abrir e conduza um leilão, passando pelas
   configurações.
 - **Segundo plano**: inicie, mude de aba até o tempo acabar e volte: o leilão está encerrado.
 - **Dados inválidos**: grave texto qualquer na [chave das configurações](./contracts/settings-storage.md) e recarregue:

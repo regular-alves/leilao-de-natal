@@ -29,7 +29,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 **Purpose**: permitir código de servidor e o Ably sem mudar a v1
 
-- [ ] T001 Retirar `output: "export"` de `next.config.ts` e acrescentar o script `start` (`next start`) ao `package.json`. Confirmar que `npm run build` mostra `/` como estática (`○`) e que `npm test` passa sem mudar testes. Trocar o uso de `out/` por `npm run build` e `npm start` em `specs/001-live-auction/quickstart.md`
+- [X] T001 Retirar `output: "export"` de `next.config.ts` e acrescentar o script `start` (`next start`) ao `package.json`. Confirmar que `npm run build` mostra `/` como estática (`○`) e que `npm test` passa sem mudar testes. Trocar o uso de `out/` por `npm run build` e `npm start` em `specs/001-live-auction/quickstart.md`
 - [ ] T002 Adicionar a dependência `ably` 2.30 em `package.json` e `package-lock.json`, e a linha `ABLY_API_KEY=appId.keyId:keySecret` em `.env.example`, sem apagar o que já existir. Confirmar com `git check-ignore .env.local` que o arquivo real é ignorado, sem abri-lo
 
 ---

@@ -50,11 +50,10 @@ A especificação está em [`specs/001-live-auction/`](specs/001-live-auction/sp
 ## Como gerar o site
 
 ```bash
-npm run build   # gera a pasta out/
+npm run build   # "/" aparece como estática (○)
+npm start       # http://localhost:3000
 ```
 
-O build precisa de internet para baixar as fontes. A pasta `out/` tem só arquivos estáticos e deve ser publicada na raiz
-do domínio, sem variável de ambiente. A hospedagem prevista é a Vercel.
+O build precisa de internet para baixar as fontes. A hospedagem prevista é a Vercel, na raiz do domínio.
 
-Para conferir o resultado no computador, sirva `out/` com um servidor de arquivos estáticos. Abrir o `index.html` direto
-do disco não funciona.
+Para conferir o resultado no computador, use `npm start` depois do build.
