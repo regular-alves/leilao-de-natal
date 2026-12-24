@@ -1,9 +1,16 @@
 /*
  * A room in memory, for the tests: it links several screens without network.
  *
- * After a short drop, Ably resumes the session: it delivers late what was missed and no `sync` is
- * sent by the channel. Here that is `resume`; `restore` is a return without resuming, in which
- * the missed messages are lost and the channel sends `sync`.
+ * A drop that the screen notices is `drop`: from then on, what it sends is discarded. After a short
+ * one, Ably resumes the session: it delivers late what was missed and no `sync` is sent by the
+ * channel. Here that is `resume`; `restore` is a return without resuming, in which the missed
+ * messages are lost and the channel sends `sync`.
+ *
+ * Before a screen notices a drop, the SDK still takes what it sends and sends it again on return,
+ * even with `queueMessages: false`. Here that is `stall`, for the guests.
+ *
+ * A host who comes back from a drop publishes only after `onOtherHost(false)`, and gives the room
+ * up if another one took it meanwhile.
  *
  * It differs from Ably in the presence: after an abrupt drop, it takes about 15 s to go away in
  * Ably, and no time here.
@@ -15,6 +22,11 @@ export type FakeRoom = {
   connector: RoomConnector;
   /** Takes the network away from every screen with this identifier. Nothing is queued. */
   drop(clientId: string): void;
+  /**
+   * Takes the network away from the guests with this identifier without them noticing: they stay
+   * connected and present, miss what is sent to them, and what they send goes on return.
+   */
+  stall(clientId: string): void;
   restore(clientId: string): void;
   /** Like `restore`, resuming: the guest gets the states it missed and sends no `sync`. */
   resume(clientId: string): void;
@@ -37,7 +49,15 @@ type Screen = { code: string; clientId: string; online: boolean; closed: boolean
       /** Order in which it took the room. */
       since: number;
     }
-  | { role: "guest"; events: GuestEvents; missed: (() => void)[] }
+  | {
+      role: "guest";
+      events: GuestEvents;
+      missed: (() => void)[];
+      /** Without network, without having noticed it. */
+      stalled: boolean;
+      /** What it sent meanwhile. */
+      unsent: (() => void)[];
+    }
 );
 type Host = Extract<Screen, { role: "host" }>;
 type Guest = Extract<Screen, { role: "guest" }>;
@@ -84,13 +104,20 @@ export function createFakeRoom(): FakeRoom {
     }
   }
 
-  function sendSync(guest: Guest): void {
+  /** To the host conducting the room, now or, after an unnoticed drop, on return. */
+  function send(guest: Guest, deliver: (host: Host) => void): void {
     if (!isPresent(guest)) return;
-    for (const host of activeHosts(guest.code)) {
-      for (let copy = 0; copy < copies; copy++) {
-        receive(host, () => host.events.onSync(guest.clientId));
+    const go = () => {
+      for (const host of activeHosts(guest.code)) {
+        for (let copy = 0; copy < copies; copy++) receive(host, () => deliver(host));
       }
-    }
+    };
+    if (guest.stalled) guest.unsent.push(go);
+    else go();
+  }
+
+  function sendSync(guest: Guest): void {
+    send(guest, (host) => host.events.onSync(guest.clientId));
   }
 
   /** Takes the room if it is free, or gives it up if another host took it during a drop. */
@@ -115,6 +142,8 @@ export function createFakeRoom(): FakeRoom {
     if (screen.role === "host") lookForHosts(screen);
     reportPresence(screen.code);
     if (screen.role !== "guest") return;
+    screen.stalled = false;
+    screen.unsent.splice(0).forEach((go) => go());
     const missed = screen.missed.splice(0);
     if (resumed) missed.forEach((deliver) => deliver());
     else sendSync(screen);
@@ -174,34 +203,44 @@ export function createFakeRoom(): FakeRoom {
                   const received = parseRoomState(data);
                   if (received) guest.events.onState(received);
                 };
-                later(guest, () => (guest.online ? deliver() : guest.missed.push(deliver)));
+                later(guest, () => (guest.online && !guest.stalled ? deliver() : guest.missed.push(deliver)));
               }
             }
           },
         };
       },
       guest(code, clientId, events) {
-        const guest: Guest = { role: "guest", code, clientId, events, missed: [], online: true, closed: false };
+        const guest: Guest = {
+          role: "guest",
+          code,
+          clientId,
+          events,
+          missed: [],
+          stalled: false,
+          unsent: [],
+          online: true,
+          closed: false,
+        };
         const close = join(guest);
         return {
           close,
           sendSync: () => sendSync(guest),
           sendBid(bid) {
-            if (!isPresent(guest)) return;
             const data = sent(bid);
-            for (const host of activeHosts(code)) {
-              for (let copy = 0; copy < copies; copy++) {
-                receive(host, () => {
-                  const received = parseBidRequest(data);
-                  if (received) host.events.onBid(received, clientId);
-                });
-              }
-            }
+            send(guest, (host) => {
+              const received = parseBidRequest(data);
+              if (received) host.events.onBid(received, clientId);
+            });
           },
         };
       },
     },
     drop: (clientId) => disconnect(clientId, "offline"),
+    stall: (clientId) => {
+      for (const screen of openScreens(clientId)) {
+        if (screen.role === "guest") screen.stalled = true;
+      }
+    },
     restore: (clientId) => restore(clientId),
     resume: (clientId) => restore(clientId, true),
     deny: (clientId) => disconnect(clientId, "denied"),

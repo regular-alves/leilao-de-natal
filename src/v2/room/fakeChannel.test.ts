@@ -230,6 +230,33 @@ describe("fake room", () => {
     expect(ana.events.onState).not.toHaveBeenCalled();
   });
 
+  it("keeps what a guest sends during a drop not noticed yet, and sends it once back", () => {
+    const tv = host();
+    const ana = guest();
+    flush();
+
+    room.stall("guest-1");
+    ana.channel.sendBid(bid);
+    tv.channel.publishState(state);
+    flush();
+    expect(ana.events.onStatus).toHaveBeenLastCalledWith("connected");
+    expect(tv.events.onGuestCount).toHaveBeenLastCalledWith(1);
+    expect(tv.events.onBid).not.toHaveBeenCalled();
+    expect(ana.events.onState).not.toHaveBeenCalled();
+
+    room.drop("guest-1");
+    flush();
+    expect(ana.events.onStatus).toHaveBeenLastCalledWith("offline");
+    // Sent once the drop is noticed, it is discarded.
+    ana.channel.sendBid({ ...bid, requestId: "r2" });
+
+    room.resume("guest-1");
+    flush();
+
+    expect(tv.events.onBid).toHaveBeenCalledExactlyOnceWith(bid, "guest-1");
+    expect(ana.events.onState).toHaveBeenCalledExactlyOnceWith(state);
+  });
+
   it("delays the messages", () => {
     host();
     const ana = guest();

@@ -81,6 +81,8 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
   adiante do anfitrião (SC-004). A resposta, com versão maior, corrige o prazo.
 - Limite aceito: numa trava curta da rede que o SDK não percebe, com a página visível, um `state` atrasado adianta o
   relógio do celular até a próxima publicação; só a exibição é afetada, porque o anfitrião decide o aceite e o fim.
+- Limite aceito: um toque feito antes de o celular perceber a queda já foi entregue ao SDK, que o reenvia na volta. O turno
+  o recusa se o leilão mudou; se nada mudou, ele entra quando chega, como qualquer lance que chega antes do fim.
 - Cada tela mostra o estado da própria conexão. O celular bloqueia os lances sem conexão, sem anfitrião presente ou sem
   estado recebido, e nunca enfileira pedidos.
 - Se o anfitrião percebe que perdeu a conexão com a contagem rodando, ela pausa. Na volta, o estado é publicado e a

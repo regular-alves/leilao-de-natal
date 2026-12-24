@@ -1,4 +1,4 @@
-/* The acceptance scenarios of the user stories 1 and 2, with a host and two guests in the fake room. */
+/* The acceptance scenarios of the user stories 1 to 3, with a host and two guests in the fake room. */
 import { act, fireEvent, render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
@@ -23,11 +23,14 @@ function advance(ms = 1) {
 
 /** A screen of its own, to look only inside it. */
 function mount(element: React.ReactElement) {
-  const { container } = render(element, { container: document.body.appendChild(document.createElement("div")) });
+  const { container, unmount } = render(element, {
+    container: document.body.appendChild(document.createElement("div")),
+  });
   advance();
   const screen = within(container);
   return {
     screen,
+    unmount,
     click(name: string) {
       fireEvent.click(screen.getByRole("button", { name }));
       advance();
@@ -308,5 +311,193 @@ describe("time on the phones after an interruption", () => {
     fireEvent(document, new Event("visibilitychange"));
 
     expect(sendSync).not.toHaveBeenCalled();
+  });
+});
+
+describe("US3: connection drops", () => {
+  const hostId = () => sessionStorage.getItem("leilao-v2:host-id")!;
+  const occupiedText = "Esta sala já está sendo conduzida em outra aba ou aparelho.";
+
+  function expectBlocked(guest: Screen) {
+    for (const value of [5, 10, 20, 50]) {
+      expect(guest.screen.getByRole("button", { name: `+ R$ ${value}` })).toBeDisabled();
+    }
+  }
+
+  /** A dispute at R$ 20, and the identifier of Ana's phone. */
+  function disputeWithAna() {
+    const host = openHost();
+    const ana = openGuest("Ana");
+    const anaId = localStorage.getItem("leilao-v2:guest-id")!;
+    const beto = openGuest("Beto");
+    advance(400);
+    host.click("Iniciar leilão");
+    beto.click("+ R$ 20");
+    const network = (change: "drop" | "stall" | "restore" | "resume") => {
+      act(() => fake[change](anaId));
+      advance();
+    };
+    return { host, ana, beto, network };
+  }
+
+  it("1. warns a phone without network and blocks its bids", () => {
+    const { ana, network } = disputeWithAna();
+
+    network("drop");
+
+    expect(ana.notices()).toBe("Reconectando…");
+    expectBlocked(ana);
+  });
+
+  it.each(["restore", "resume"] as const)(
+    "2. shows the current situation on return (%s), without sending a touch made during the drop",
+    (back) => {
+      const { host, ana, beto, network } = disputeWithAna();
+      network("drop");
+      ana.click("+ R$ 50");
+      beto.click("+ R$ 5");
+      advance(5_000);
+
+      network(back);
+      advance(400);
+
+      for (const screen of [host, ana]) expect(screen.bid()).toBe("R$ 25");
+      expect(ana.clock()).toBe(host.clock());
+      expect(ana.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+    },
+  );
+
+  it("2. refuses a bid sent again by the SDK after a drop not noticed yet, if the auction changed", () => {
+    const { host, ana, beto, network } = disputeWithAna();
+    network("stall");
+    ana.click("+ R$ 50");
+    beto.click("+ R$ 5");
+    network("drop");
+    advance(5_000);
+
+    network("resume");
+    advance(400);
+
+    for (const screen of [host, ana]) expect(screen.bid()).toBe("R$ 25");
+    expectOnAll([host, ana], "Beto está na frente");
+  });
+
+  // The limit of the line above: the phone cannot take back what its SDK still has to send.
+  it("2. takes a bid sent again by the SDK if nothing changed since the touch", () => {
+    const { host, ana, network } = disputeWithAna();
+    network("stall");
+    ana.click("+ R$ 50");
+    network("drop");
+    advance(5_000);
+
+    network("resume");
+    advance(400);
+
+    for (const screen of [host, ana]) expect(screen.bid()).toBe("R$ 70");
+  });
+
+  it("3. recognizes a reloaded phone as the same person, with the name filled in", () => {
+    const host = openHost();
+    const ana = openGuest("Ana");
+    const anaId = localStorage.getItem("leilao-v2:guest-id")!;
+    advance(400);
+    host.click("Iniciar leilão");
+    ana.click("+ R$ 10");
+
+    act(() => ana.unmount());
+    advance();
+    const reloaded = mount(<GuestApp sala="AB3K" connector={fake.connector} />);
+    expect(reloaded.screen.getByRole("textbox", { name: "Seu nome" })).toHaveValue("Ana");
+    reloaded.click("Entrar no leilão");
+    advance(400);
+
+    expect(localStorage.getItem("leilao-v2:guest-id")).toBe(anaId);
+    expect(reloaded.notices()).toContain("Você está na frente!");
+    expect(host.screen.getByText("1 convidado")).toBeInTheDocument();
+  });
+
+  it("4. tells the phones that the host left, without bids", () => {
+    const { host, ana, beto } = openRoom();
+    host.click("Iniciar leilão");
+
+    act(() => host.unmount());
+    advance();
+
+    for (const guest of [ana, beto]) {
+      expect(guest.notices()).toBe("Aguardando o anfitrião…");
+      expectBlocked(guest);
+    }
+  });
+
+  it("4. pauses while the host has no network, and goes on only by its action", () => {
+    const { host, ana, beto, all } = openRoom();
+    host.click("Iniciar leilão");
+    advance(20_000);
+
+    act(() => fake.drop(hostId()));
+    advance(30_000);
+
+    for (const guest of [ana, beto]) {
+      expect(guest.notices()).toBe("Aguardando o anfitrião…");
+      expectBlocked(guest);
+    }
+
+    act(() => fake.restore(hostId()));
+    advance(400);
+
+    expectOnAll(all, "Pausado");
+    for (const screen of all) expect(screen.clock()).toBe("00:40");
+
+    host.click("Continuar");
+    expectOnAll(all, "Tempo restante");
+  });
+
+  it("counts a repeated bid once", () => {
+    const { host, ana, all } = openRoom();
+    host.click("Iniciar leilão");
+    fake.setCopies(3);
+
+    ana.click("+ R$ 10");
+
+    for (const screen of all) expect(screen.bid()).toBe("R$ 10");
+  });
+
+  it("shows no auction in a room without host", () => {
+    const ana = openGuest("Ana");
+    advance(5_000);
+
+    expect(ana.notices()).toBe("Aguardando o anfitrião…");
+    expect(ana.screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(ana.screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps the phones with the first host when a second one opens the room", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+
+    const second = openHost();
+    advance(1_000);
+    room.beto.click("+ R$ 5");
+
+    expect(second.screen.getByText(occupiedText)).toBeInTheDocument();
+    for (const screen of room.all) expect(screen.bid()).toBe("R$ 25");
+  });
+
+  it("keeps the phones with the host who took the room while the first one was away", () => {
+    const room = openRoom();
+    startAtTwenty(room);
+    const firstId = hostId();
+    act(() => fake.drop(firstId));
+    advance();
+    const second = openHost();
+    second.click("Iniciar leilão");
+    room.ana.click("+ R$ 10");
+
+    act(() => fake.restore(firstId));
+    advance(1_000);
+    room.beto.click("+ R$ 5");
+
+    expect(room.host.screen.getByText(occupiedText)).toBeInTheDocument();
+    for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 15");
   });
 });
