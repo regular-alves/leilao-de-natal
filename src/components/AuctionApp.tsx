@@ -100,10 +100,12 @@ function Auction() {
       ) : (
         <SettingsScreen
           settings={state.settings}
+          ended={state.auction.timer.status === "ended"}
           onAddBidValue={(value) => dispatch({ type: "addBidValue", value, now: Date.now() })}
           onRemoveBidValue={(value) =>
             dispatch({ type: "removeBidValue", value, now: Date.now() })
           }
+          onSetTotal={(seconds) => dispatch({ type: "setTotal", seconds, now: Date.now() })}
         />
       )}
     </>

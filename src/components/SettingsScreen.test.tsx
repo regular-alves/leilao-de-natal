@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuctionApp } from "./AuctionApp";
 
@@ -181,5 +181,197 @@ describe("US3 - saving the settings", () => {
     expect(bidButtons()).toContain("+ R$ 15");
     expect(setItem).toHaveBeenCalled();
     setItem.mockRestore();
+  });
+});
+
+const minutes = () => screen.getByRole("textbox", { name: "Minutos" });
+const seconds = () => screen.getByRole("textbox", { name: "Segundos" });
+const clock = () => screen.getByRole("timer");
+const currentBid = () => screen.getByTestId("current-bid").textContent;
+const INVALID_TIME = "Informe um tempo de 1 segundo a 99 minutos e 59 segundos.";
+
+/** Moves the focus like Tab or a click would, firing blur with its destination. */
+function focus(element: HTMLElement) {
+  act(() => element.focus());
+}
+
+const leavePair = () => focus(newValue());
+
+function setTime(min: string, sec: string) {
+  focus(minutes());
+  type(minutes(), min);
+  focus(seconds());
+  type(seconds(), sec);
+  leavePair();
+}
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function bidOnPanetone() {
+  render(<AuctionApp />);
+  type(screen.getByRole("textbox", { name: "Item em leilão" }), "Panetone");
+  click("+ R$ 10");
+  click("+ R$ 20");
+}
+
+function expectItemAndBid() {
+  expect(screen.getByRole("textbox", { name: "Item em leilão" })).toHaveValue("Panetone");
+  expect(currentBid()).toBe("R$ 30");
+}
+
+describe("US3 - total time", () => {
+  it("shows the saved time in minutes and seconds", () => {
+    localStorage.setItem(KEY, JSON.stringify({ bidValues: [5], totalSeconds: 150 }));
+
+    openSettings();
+
+    expect(minutes()).toHaveValue("2");
+    expect(seconds()).toHaveValue("30");
+    expect(minutes()).toHaveAttribute("inputmode", "numeric");
+    expect(seconds()).toHaveAttribute("inputmode", "numeric");
+    expect(screen.getByText("Mudar o tempo reinicia a contagem.")).toBeInTheDocument();
+  });
+
+  it("5. stops at the new time, keeping the item and the bid", () => {
+    bidOnPanetone();
+    advance(10_000);
+    click("Configurações");
+
+    setTime("2", "30");
+    click("Voltar ao leilão");
+
+    expectItemAndBid();
+    expect(clock()).toHaveTextContent("02:30");
+    expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
+    advance(5_000);
+    expect(clock()).toHaveTextContent("02:30");
+    expect(screen.getByRole("button", { name: "Desfazer" })).toBeEnabled();
+  });
+
+  it("does not apply while moving from one field of the pair to the other", () => {
+    openSettings();
+
+    focus(minutes());
+    type(minutes(), "0");
+    focus(seconds());
+
+    expect(saved()).toBeNull();
+    expect(screen.queryByText(INVALID_TIME)).not.toBeInTheDocument();
+    expect(minutes()).toHaveValue("0");
+
+    type(seconds(), "30");
+    focus(minutes());
+    expect(saved()).toBeNull();
+
+    leavePair();
+    expect(saved()).toEqual({ bidValues: [5, 10, 20, 50], totalSeconds: 30 });
+  });
+
+  it("applies with Enter", () => {
+    openSettings();
+    focus(seconds());
+    type(seconds(), "15");
+
+    fireEvent.keyDown(seconds(), { key: "Enter" });
+
+    expect(saved()).toEqual({ bidValues: [5, 10, 20, 50], totalSeconds: 75 });
+  });
+
+  it("shows the applied time in its usual form", () => {
+    openSettings();
+
+    setTime("002", "05");
+
+    expect(minutes()).toHaveValue("2");
+    expect(seconds()).toHaveValue("5");
+  });
+
+  it.each([
+    ["0", "0"],
+    ["100", "0"],
+    ["1", "60"],
+    ["", "30"],
+    ["1,5", "0"],
+    ["1", "-1"],
+  ])("6. goes back to the last valid time after %j:%j", (min, sec) => {
+    openSettings();
+    setTime("2", "30");
+
+    setTime(min, sec);
+
+    expect(screen.getByText(INVALID_TIME)).toHaveAttribute("role", "alert");
+    expect(minutes()).toHaveValue("2");
+    expect(seconds()).toHaveValue("30");
+    expect(saved()?.totalSeconds).toBe(150);
+  });
+
+  it("keeps the message until the next valid time", () => {
+    openSettings();
+    setTime("0", "0");
+
+    focus(minutes());
+    leavePair();
+    expect(screen.getByText(INVALID_TIME)).toBeInTheDocument();
+
+    setTime("1", "30");
+    expect(screen.queryByText(INVALID_TIME)).not.toBeInTheDocument();
+  });
+
+  it("does not let a click on the other label take the focus out of the pair", () => {
+    openSettings();
+
+    // A prevented mouse down leaves the focus where it is; the click still focuses the field.
+    expect(fireEvent.mouseDown(screen.getByText("Segundos"))).toBe(false);
+    expect(fireEvent.mouseDown(seconds())).toBe(true);
+  });
+
+  it("keeps the auction paused when the time does not change", () => {
+    bidOnPanetone();
+    advance(20_000);
+    click("Configurações");
+
+    setTime("1", "0");
+    click("Voltar ao leilão");
+
+    expect(screen.getByText("Pausado")).toBeInTheDocument();
+    expect(clock()).toHaveTextContent("00:40");
+  });
+
+  it("8. saves the new time without reopening an ended auction", () => {
+    bidOnPanetone();
+    advance(60_000);
+    click("Configurações");
+    expect(screen.getByText("O novo tempo vale depois de resetar o leilão.")).toBeInTheDocument();
+    expect(screen.queryByText("Mudar o tempo reinicia a contagem.")).not.toBeInTheDocument();
+
+    setTime("2", "30");
+    click("Voltar ao leilão");
+
+    expect(screen.getByText("Arrematado!")).toBeInTheDocument();
+    expectItemAndBid();
+    expect(clock()).toHaveTextContent("00:00");
+    for (const value of ["+ R$ 5", "+ R$ 10", "+ R$ 20", "+ R$ 50"]) {
+      expect(screen.getByRole("button", { name: value })).toBeDisabled();
+    }
+
+    click("Resetar leilão");
+
+    expect(clock()).toHaveTextContent("02:30");
+    expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
+  });
+
+  it("7. keeps the time after a reload", () => {
+    const first = render(<AuctionApp />);
+    click("Configurações");
+    setTime("2", "30");
+    first.unmount();
+
+    render(<AuctionApp />);
+
+    expect(clock()).toHaveTextContent("02:30");
   });
 });

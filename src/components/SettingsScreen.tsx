@@ -1,9 +1,19 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { formatBRL } from "../format/format";
 import {
   type BidValueError,
   MAX_BID_VALUE,
   parseBidValue,
+  parseTotalSeconds,
   type Settings,
 } from "../settings/settings";
 
@@ -14,13 +24,23 @@ const BID_VALUE_MESSAGES: Record<BidValueError, string> = {
   duplicate: "Esse valor já está na lista.",
 };
 
+const INVALID_TIME_MESSAGE = "Informe um tempo de 1 segundo a 99 minutos e 59 segundos.";
+
 type Props = {
   settings: Settings;
+  ended: boolean;
   onAddBidValue: (value: number) => void;
   onRemoveBidValue: (value: number) => void;
+  onSetTotal: (seconds: number) => void;
 };
 
-export function SettingsScreen({ settings, onAddBidValue, onRemoveBidValue }: Props) {
+export function SettingsScreen({
+  settings,
+  ended,
+  onAddBidValue,
+  onRemoveBidValue,
+  onSetTotal,
+}: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   // The screen only mounts when the operator opens it.
@@ -36,6 +56,7 @@ export function SettingsScreen({ settings, onAddBidValue, onRemoveBidValue }: Pr
         onAdd={onAddBidValue}
         onRemove={onRemoveBidValue}
       />
+      <TotalTime totalSeconds={settings.totalSeconds} ended={ended} onChange={onSetTotal} />
     </main>
   );
 }
@@ -118,6 +139,75 @@ function BidValues({ bidValues, onAdd, onRemove }: BidValuesProps) {
         <button type="submit">Adicionar valor</button>
       </form>
       <p role="alert">{error && BID_VALUE_MESSAGES[error]}</p>
+    </section>
+  );
+}
+
+type TotalTimeProps = {
+  totalSeconds: number;
+  ended: boolean;
+  onChange: (seconds: number) => void;
+};
+
+/** Keeps the focus in the field when the operator presses a label, so the pair is not left. */
+function keepFocus(event: MouseEvent<HTMLLabelElement>) {
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+}
+
+function TotalTime({ totalSeconds, ended, onChange }: TotalTimeProps) {
+  // Null while nothing was typed: the fields then show the saved time.
+  const [draft, setDraft] = useState<{ minutes: string; seconds: string } | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const shown = draft ?? {
+    minutes: String(Math.floor(totalSeconds / 60)),
+    seconds: String(totalSeconds % 60),
+  };
+
+  function apply() {
+    if (!draft) return;
+    const parsed = parseTotalSeconds(draft.minutes, draft.seconds);
+    if (parsed.ok) onChange(parsed.value);
+    setInvalid(!parsed.ok);
+    setDraft(null);
+  }
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget)) apply();
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") apply();
+  }
+
+  const field = (name: "minutes" | "seconds", label: string) => (
+    <label onMouseDown={keepFocus}>
+      {label}
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={shown[name]}
+        onChange={(event) => setDraft({ ...shown, [name]: event.target.value })}
+        onKeyDown={handleKeyDown}
+      />
+    </label>
+  );
+
+  return (
+    <section>
+      <div>
+        <h3>Tempo do temporizador</h3>
+        <p>
+          {ended
+            ? "O novo tempo vale depois de resetar o leilão."
+            : "Mudar o tempo reinicia a contagem."}
+        </p>
+      </div>
+      <div onBlur={handleBlur}>
+        {field("minutes", "Minutos")}
+        {field("seconds", "Segundos")}
+      </div>
+      <p role="alert">{invalid && INVALID_TIME_MESSAGE}</p>
     </section>
   );
 }
