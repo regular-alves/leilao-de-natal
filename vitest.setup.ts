@@ -5,6 +5,7 @@ import { afterEach, vi } from "vitest";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  localStorage.clear();
+  // Before clearing: a mock may be denying access to the storage.
   vi.restoreAllMocks();
+  localStorage.clear();
 });

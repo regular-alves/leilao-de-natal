@@ -195,7 +195,6 @@ describe("US3 - saving the settings", () => {
 
     expect(bidButtons()).toContain("+ R$ 15");
     expect(setItem).toHaveBeenCalled();
-    setItem.mockRestore();
   });
 });
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "./settings";
 import { loadSettings, saveSettings } from "./storage";
 
@@ -11,10 +11,6 @@ function denyStorage() {
     throw new DOMException("denied", "SecurityError");
   });
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("loadSettings", () => {
   it("uses the defaults on the first visit", () => {
