@@ -133,6 +133,20 @@ describe("fake room", () => {
     expect(reloaded.events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  it("takes the room from a host still in it with the same identifier", () => {
+    const first = host("host-1");
+    const ana = guest();
+    flush();
+    const second = host("host-1");
+    flush();
+    first.channel.publishState(state);
+    flush();
+
+    expect(first.events.onOtherHost).toHaveBeenLastCalledWith(true);
+    expect(second.events.onOtherHost).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ana.events.onState).not.toHaveBeenCalled();
+  });
+
   it("drops and restores a guest, without keeping what was sent meanwhile", () => {
     const tv = host();
     const ana = guest();

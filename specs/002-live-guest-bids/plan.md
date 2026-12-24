@@ -100,6 +100,8 @@ repetido ou atrasado nunca é aceito, mesmo que o valor do lance volte a ser o m
 - O identificador fica na aba, e uma recarga o mantém. A aba duplicada recebe uma cópia do armazenamento: enquanto a página
   está aberta, uma marca no `sessionStorage` indica o identificador em uso, e a cópia que a encontra cria outro. Se o
   navegador fechar a página sem avisar (travamento), a marca fica, e a volta mostra a sala ocupada até a presença antiga sair.
+  Uma aba duplicada sem a marca (a original deixou a tela do anfitrião antes) usa o mesmo identificador; ainda assim, entre
+  as duas fica a que assumiu a sala por último.
 
 ### Tempo
 

@@ -566,7 +566,9 @@ describe("host after a drop", () => {
     ["earlier", other(500)],
     ["at the same time with a lesser identifier", other(1000, "host-0")],
     ["without telling when", { clientId: "host-2", data: { role: "host" } }],
-    ["before reloading, as itself", other(2000, "host-1")],
+    ["before reloading, as itself", other(500, "host-1")],
+    // Its own entry in the presence.
+    ["at the same time with the same identifier", other(1000, "host-1")],
   ])("keeps the room with a host who took it %s", async (_, member) => {
     const { client, estado, events } = await back();
     estado.members = [member];
@@ -614,6 +616,18 @@ describe("host after a drop", () => {
     await settle();
 
     expect(events.onSync).not.toHaveBeenCalled();
+  });
+
+  // A tab duplicated without the mark of the identifier in use: two connections with one id.
+  it("leaves the room to a later host with the same identifier", async () => {
+    const { client, estado, events } = await hosting();
+    estado.members = [other(Date.now() - 1000, "host-1"), other(Date.now() + 1000, "host-1")];
+
+    estado.presenceListener();
+    await settle();
+
+    expect(events.onOtherHost).toHaveBeenLastCalledWith(true);
+    expect(client.close).toHaveBeenCalled();
   });
 
   it("leaves the room as soon as the presence shows the later host", async () => {

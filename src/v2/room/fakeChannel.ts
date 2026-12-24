@@ -136,14 +136,22 @@ export function createFakeRoom(): FakeRoom {
     send(guest, (host) => host.events.onSync(guest.clientId));
   }
 
+  /** A host with the same identifier, a reload or a duplicated tab, takes the room from this one. */
+  function replace(host: Host): void {
+    host.hosting = false;
+    host.confirmed = false;
+    receive(host, () => host.events.onOtherHost(true));
+  }
+
   /** Takes the room if it is free, or gives it up if another host took it during a drop. */
   function lookForHosts(host: Host): void {
-    const others = activeHosts(host.code).filter((other) => other.clientId !== host.clientId);
+    const others = activeHosts(host.code).filter((other) => other !== host);
     if (!host.checked) {
       host.checked = true;
-      host.hosting = others.length === 0;
+      host.hosting = others.every((other) => other.clientId === host.clientId);
       host.since = ++taken;
       host.confirmed = host.hosting;
+      if (host.hosting) others.forEach(replace);
       host.events.onOtherHost(!host.hosting);
     } else if (host.hosting) {
       const occupied = others.some((other) => other.since > host.since);

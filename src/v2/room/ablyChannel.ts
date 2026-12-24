@@ -142,9 +142,13 @@ export const ablyConnector: RoomConnector = {
       countGuests().catch(ignore);
     }
 
-    /** Another host who took the room after this one, or at the same time with a greater identifier. */
+    /**
+     * Another host who took the room after this one, or at the same time with a greater identifier.
+     * It may have the same identifier, as a duplicated tab does; what this page left in the presence
+     * before a reload is older, and its own entry is of the same time.
+     */
     function tookItLater(member: Member): boolean {
-      if (!isHost(member) || member.clientId === clientId) return false;
+      if (!isHost(member)) return false;
       const other = takenAt(member);
       return other > since || (other === since && member.clientId > clientId);
     }
