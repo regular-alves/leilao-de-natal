@@ -1,9 +1,11 @@
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../settings/settings";
 import { parseName } from "./rules/messages";
 
 const GUEST_ID_KEY = "leilao-v2:guest-id";
 const GUEST_NAME_KEY = "leilao-v2:guest-name";
 const HOST_ID_KEY = "leilao-v2:host-id";
 const HOST_OPEN_KEY = "leilao-v2:host-open";
+const SETTINGS_KEY = "leilao-v2:settings";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -100,4 +102,19 @@ export function loadGuestName(): string {
 
 export function saveGuestName(name: string): void {
   write(device, GUEST_NAME_KEY, name);
+}
+
+export function loadSettings(): Settings {
+  const stored = read(device, SETTINGS_KEY);
+  if (stored === null) return DEFAULT_SETTINGS;
+  try {
+    return parseSettings(JSON.parse(stored)) ?? DEFAULT_SETTINGS;
+  } catch {
+    // Unreadable JSON.
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  write(device, SETTINGS_KEY, JSON.stringify(settings));
 }

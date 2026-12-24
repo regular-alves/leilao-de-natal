@@ -28,6 +28,7 @@ function denyAccess() {
 }
 
 beforeEach(async () => {
+  localStorage.clear();
   sessionStorage.clear();
   storage = await reload();
 });
@@ -214,5 +215,54 @@ describe("guest name", () => {
     localStorage.setItem("leilao-v2:guest-name", "Caio");
 
     expect(storage.loadGuestName()).toBe("Caio");
+  });
+});
+
+describe("settings", () => {
+  const KEY = "leilao-v2:settings";
+  const saved = { bidValues: [5, 15], totalSeconds: 90 };
+
+  it("has the defaults on the first time", () => {
+    expect(storage.loadSettings()).toEqual({ bidValues: [5, 10, 20, 50], totalSeconds: 60 });
+  });
+
+  it("is kept after a reload, under the key of v2", async () => {
+    storage.saveSettings(saved);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(saved);
+
+    storage = await reload();
+
+    expect(storage.loadSettings()).toEqual(saved);
+  });
+
+  it("neither reads nor writes the settings of v1", () => {
+    const ofV1 = JSON.stringify({ bidValues: [100], totalSeconds: 30 });
+    localStorage.setItem("leilao-de-natal:settings", ofV1);
+
+    expect(storage.loadSettings()).toEqual({ bidValues: [5, 10, 20, 50], totalSeconds: 60 });
+    storage.saveSettings(saved);
+
+    expect(localStorage.getItem("leilao-de-natal:settings")).toBe(ofV1);
+  });
+
+  it.each([
+    "",
+    "x",
+    "null",
+    '{"bidValues":[],"totalSeconds":60}',
+    '{"bidValues":[10,5],"totalSeconds":60}',
+    '{"bidValues":[5],"totalSeconds":0}',
+  ])("has the defaults instead of the invalid content %j", (content) => {
+    localStorage.setItem(KEY, content);
+
+    expect(storage.loadSettings()).toEqual({ bidValues: [5, 10, 20, 50], totalSeconds: 60 });
+  });
+
+  it("lasts until the reload without access to the storage", () => {
+    denyAccess();
+
+    storage.saveSettings(saved);
+
+    expect(storage.loadSettings()).toEqual(saved);
   });
 });
