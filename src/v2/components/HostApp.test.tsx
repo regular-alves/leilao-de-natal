@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RoomConnector } from "../room/channel";
 import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
 import type { RoomState } from "../rules/messages";
 import { HostApp } from "./HostApp";
@@ -297,5 +299,37 @@ describe("problems", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Não foi possível conectar ao leilão. Avise o anfitrião.",
     );
+  });
+});
+
+describe("in strict mode", () => {
+  it("keeps a single channel open and counts a bid once", () => {
+    const channels = new Set<object>();
+    const connector: RoomConnector = {
+      ...fake.connector,
+      host(...args) {
+        const channel = fake.connector.host(...args);
+        channels.add(channel);
+        return { ...channel, close: () => (channels.delete(channel), channel.close()) };
+      },
+    };
+    render(
+      <StrictMode>
+        <HostApp sala="AB3K" connector={connector} />
+      </StrictMode>,
+    );
+    advance();
+    const guest = addGuest();
+    click("Iniciar leilão");
+    const { turn } = guest.last();
+    const published = guest.states.length;
+
+    guest.bid(10);
+    advance(1_000);
+
+    expect(channels.size).toBe(1);
+    expect(bid()).toHaveTextContent("R$ 10");
+    expect(guest.states).toHaveLength(published + 1);
+    expect(guest.last()).toMatchObject({ bid: 10, turn: turn + 1, recentAccepted: ["r1"] });
   });
 });

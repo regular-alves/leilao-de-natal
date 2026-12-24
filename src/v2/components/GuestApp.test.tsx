@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { HostEvents } from "../room/channel";
+import type { HostEvents, RoomConnector } from "../room/channel";
 import { createFakeRoom, type FakeRoom } from "../room/fakeChannel";
 import type { BidRequest, RoomState } from "../rules/messages";
 import { GuestApp } from "./GuestApp";
@@ -304,5 +305,33 @@ describe("auction", () => {
     advance();
 
     expect(counts.at(-1)).toBe(0);
+  });
+});
+
+describe("in strict mode", () => {
+  it("keeps a single channel open and sends a touch once", () => {
+    const open = new Set<object>();
+    const connector: RoomConnector = {
+      ...fake.connector,
+      guest(...args) {
+        const channel = fake.connector.guest(...args);
+        open.add(channel);
+        return { ...channel, close: () => (open.delete(channel), channel.close()) };
+      },
+    };
+    const host = addHost();
+    render(
+      <StrictMode>
+        <GuestApp sala="AB3K" connector={connector} />
+      </StrictMode>,
+    );
+    type("Ana");
+    click("Entrar no leilão");
+    host.publish();
+
+    click("+ R$ 10");
+
+    expect(open.size).toBe(1);
+    expect(host.bids).toHaveLength(1);
   });
 });
