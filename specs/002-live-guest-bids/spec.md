@@ -57,9 +57,9 @@ o vencedor nas três telas.
    item, o lance atual, o líder, o tempo e os botões de lance, e o anfitrião vê o número de convidados aumentar.
 3. **Given** o leilão parado, **When** o anfitrião toca em Iniciar, **Then** a contagem começa em todas as telas e os
    botões de lance ficam disponíveis nos celulares.
-4. **Given** lance de R$ 20 e a contagem rodando, **When** Ana toca em + R$ 10, **Then** todas as telas mostram R$ 30, "Ana"
+4. **Given** lance de R$ 20 e a contagem rodando, **When** Ana toca em R$ 30, **Then** todas as telas mostram R$ 30, "Ana"
    como líder e a contagem reiniciada no tempo total.
-5. **Given** lance de R$ 20, **When** Ana e Beto tocam em + R$ 5 quase juntos, **Then** só o primeiro lance a chegar ao
+5. **Given** lance de R$ 20, **When** Ana e Beto tocam em R$ 25 quase juntos, **Then** só o primeiro lance a chegar ao
    anfitrião é aceito, o atual passa a R$ 25, e o outro convidado é avisado de que o lance mudou.
 6. **Given** Ana na liderança com R$ 30, **When** o tempo acaba, **Then** todas as telas mostram "Arrematado por Ana!" e
    R$ 30, e nenhum lance é mais aceito.
@@ -113,7 +113,7 @@ anfitrião, pedido pelo dono em 2026-12-24, facilita a entrada e a volta à sala
 
 ### User Story 4 - Ajustar valores e tempo (Priority: P4)
 
-O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
+O anfitrião define os incrementos dos lances e o tempo da contagem, como na v1.
 
 **Why this priority**: os valores padrão já permitem usar a v2.
 
@@ -121,7 +121,8 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 
 **Acceptance Scenarios**:
 
-1. **Given** os valores padrão, **When** o anfitrião adiciona R$ 15, **Then** o botão + R$ 15 aparece nos celulares.
+1. **Given** os valores padrão e nenhum lance, **When** o anfitrião adiciona R$ 15, **Then** o botão R$ 15 aparece nos
+   celulares.
 2. **Given** ajustes feitos na v2, **When** o anfitrião abre a v1 no mesmo navegador, **Then** a v1 mantém os próprios
    ajustes, e vice-versa.
 
@@ -157,6 +158,9 @@ O anfitrião define os valores dos botões e o tempo da contagem, como na v1.
 - **FR-005**: `/v2` MUST ter o botão "Criar leilão", que gera um código curto de sala e redireciona para o anfitrião.
 - **FR-006**: `/v2/host/[sala]` MUST ser a tela para TV ou notebook, com os controles do leilão.
 - **FR-007**: `/v2/sala/[sala]` MUST ser a tela do convidado, feita para celular.
+- **FR-026**: Cada botão de lance do convidado MUST mostrar o total depois do lance, ou seja, o lance atual mais o
+  incremento configurado, e acompanhar cada mudança do lance atual. Com R$ 10 e incrementos de 5, 10 e 20, os botões são
+  R$ 15, R$ 20 e R$ 30.
 - **FR-008**: `/api/v2/ably-token` MUST receber `clientId` e devolver um TokenRequest do Ably criado com `ABLY_API_KEY`, sem
   cache, com permissão de `publish`, `subscribe` e `presence` apenas em `leilao:*`.
 

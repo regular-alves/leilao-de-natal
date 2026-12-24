@@ -105,9 +105,9 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
           {formatClock(remaining)}
         </div>
       </div>
-      <div className={styles.bidButtons} role="group" aria-label="Aumentar o lance">
+      <div className={styles.bidButtons} role="group" aria-label="Dar um lance de">
         {room.bidValues.map((value) => {
-          const [symbol, amount] = formatBRL(value).split(" ");
+          const [symbol, amount] = formatBRL(room.bid + value).split(" ");
           return (
             <button
               key={value}
@@ -117,7 +117,7 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
               onClick={() => onBid(value)}
             >
               <span className={styles.bidButtonText} style={{ "--chars": amount.length } as CSSProperties}>
-                + {symbol} <span className={styles.bidButtonAmount}>{amount}</span>
+                {symbol} <span className={styles.bidButtonAmount}>{amount}</span>
               </span>
             </button>
           );

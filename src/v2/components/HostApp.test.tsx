@@ -131,7 +131,7 @@ describe("auction", () => {
     expect(screen.getByText("Pronto para começar")).toBeInTheDocument();
     expect(clock()).toHaveTextContent("01:00");
     expect(screen.getByRole("button", { name: "Iniciar leilão" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: /\+ R\$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /R\$/ })).not.toBeInTheDocument();
   });
 
   it("publishes the state to who was waiting", () => {
