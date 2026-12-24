@@ -343,3 +343,95 @@ describe("room state", () => {
     expect(room.turn).toBe(2);
   });
 });
+
+describe("bid values", () => {
+  const add = (value: number): HostAction => ({ type: "addBidValue", value, now: T0 + 1_000 });
+  const remove = (value: number): HostAction => ({ type: "removeBidValue", value, now: T0 + 1_000 });
+
+  it("adds a value in order, without changing the turn or the countdown", () => {
+    const state = run(started(), add(15));
+
+    expect(state.settings.bidValues).toEqual([5, 10, 15, 20, 50]);
+    expect(state.turn).toBe(1);
+    expect(state.timer).toEqual({ status: "running", endsAt: T0 + 60_000 });
+  });
+
+  it.each([10, 0, -5, 1.5, 1_000_000_000])("does not add %d", (value) => {
+    const state = initial();
+
+    expect(run(state, add(value))).toBe(state);
+  });
+
+  it("removes a value, without changing the turn", () => {
+    const state = run(started(), remove(10));
+
+    expect(state.settings.bidValues).toEqual([5, 20, 50]);
+    expect(state.turn).toBe(1);
+  });
+
+  it("keeps at least one value and ignores who is not in the list", () => {
+    const one = run(initial(), remove(5), remove(10), remove(20));
+
+    expect(run(one, remove(50))).toBe(one);
+    expect(run(one, remove(7))).toBe(one);
+  });
+
+  it("refuses a request on its way with a removed value", () => {
+    const state = run(started(), remove(10), bid("r1", 1, 10, T0 + 2_000));
+
+    expect(currentBid(state)).toBe(0);
+  });
+
+  it("keeps a bid given with a removed value, which can still be undone", () => {
+    const state = run(started(), bid("r1", 1, 10), remove(10));
+
+    expect(currentBid(state)).toBe(10);
+    expect(currentBid(run(state, { type: "undo", now: T0 + 3_000 }))).toBe(0);
+  });
+});
+
+describe("total time", () => {
+  const setTotal = (seconds: number, now = T0 + 1_000): HostAction => ({ type: "setTotal", seconds, now });
+
+  it.each([
+    ["stopped", initial()],
+    ["running", started()],
+    ["paused", run(started(), { type: "pause", now: T0 + 500 })],
+  ])("stops on the new total when %s, and changes the turn", (_, before) => {
+    const state = run(before, setTotal(90));
+
+    expect(state.settings.totalSeconds).toBe(90);
+    expect(state.timer).toEqual({ status: "idle" });
+    expect(remainingTime(state, T0 + 2_000)).toBe(90_000);
+    expect(state.turn).toBe(before.turn + 1);
+  });
+
+  it("keeps the bids and the values", () => {
+    const state = run(started(), bid("r1", 1, 10), setTotal(90, T0 + 2_000));
+
+    expect(currentBid(state)).toBe(10);
+    expect(state.settings.bidValues).toEqual([5, 10, 20, 50]);
+  });
+
+  it("does not reopen an ended auction, and applies after a reset", () => {
+    const ended = run(started(), { type: "tick", now: T0 + 60_000 });
+
+    const state = run(ended, setTotal(90, T0 + 61_000));
+
+    expect(state.timer).toEqual({ status: "ended" });
+    expect(remainingTime(state, T0 + 61_000)).toBe(0);
+    expect(remainingTime(run(state, { type: "reset", now: T0 + 62_000 }), T0 + 62_000)).toBe(90_000);
+  });
+
+  it("does not reopen an auction whose time ran out before the change", () => {
+    const state = run(started(), setTotal(90, T0 + 60_000));
+
+    expect(state.timer).toEqual({ status: "ended" });
+  });
+
+  it.each([60, 0, 1.5, 6_000])("does nothing with %d seconds", (seconds) => {
+    const state = started();
+
+    expect(run(state, setTotal(seconds))).toBe(state);
+  });
+});
