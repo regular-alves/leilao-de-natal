@@ -8,6 +8,7 @@ import { createHostAuction, type HostAction, hostAuctionReducer, toRoomState } f
 import { parseRoomCode } from "../rules/roomCode";
 import { DENIED_TEXT } from "../rules/roomTexts";
 import { loadHostId, randomUuid } from "../storage";
+import styles from "./CreateRoom.module.css";
 import { Header } from "./Header";
 import { useHydrated, useRefReducer } from "./hooks";
 import { HostScreen } from "./HostScreen";
@@ -98,7 +99,7 @@ function Host({ room, connector }: { room: string; connector: RoomConnector }) {
     return (
       <>
         <Header />
-        <main>
+        <main className={styles.screen}>
           <p role="alert">Esta sala já está sendo conduzida em outra aba ou aparelho.</p>
         </main>
       </>
