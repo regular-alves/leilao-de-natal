@@ -39,7 +39,7 @@ configuração e estilo visual dispensam teste.
 
 **⚠️ CRITICAL**: nenhuma história começa antes do fim desta fase
 
-- [ ] T005 [P] TDD em `src/format/format.test.ts` e `src/format/format.ts`: `formatBRL` (`R$ 0`, `R$ 1.250`) e `formatClock`, que recebe milissegundos e mostra MM:SS arredondando para cima (60000 → `01:00`, 59001 → `01:00`, 1 → `00:01`, 0 → `00:00`, 5999000 → `99:59`)
+- [X] T005 [P] TDD em `src/format/format.test.ts` e `src/format/format.ts`: `formatBRL` (`R$ 0`, `R$ 1.250`) e `formatClock`, que recebe milissegundos e mostra MM:SS arredondando para cima (60000 → `01:00`, 59001 → `01:00`, 1 → `00:01`, 0 → `00:00`, 5999000 → `99:59`)
 - [ ] T006 [P] Criar em `src/settings/settings.ts` o tipo `Settings` e `DEFAULT_SETTINGS` = `{ bidValues: [5, 10, 20, 50], totalSeconds: 60 }`, sem validação ainda
 - [ ] T007 [P] Criar `src/components/Garland.tsx` e `src/components/Garland.module.css` com o festão de `docs/design/Main.dc.html`: SVG repetido, `aria-hidden`, luzes piscando e paradas com `prefers-reduced-motion: reduce`
 - [ ] T008 Criar `src/app/globals.css` (cores do protótipo em variáveis CSS, base e foco visível), `src/app/layout.tsx` (`lang="pt-BR"`, título "Leilão de Natal", Fraunces com eixo `opsz` e Inter por `next/font/google`, subconjunto `latin`) e `src/app/page.tsx` com o festão e o cabeçalho; confirmar que `npm test`, `npm run lint` e `npm run build` terminam sem erro a partir de T005
