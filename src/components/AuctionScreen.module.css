@@ -28,6 +28,12 @@
   font-weight: 600;
 }
 
+/* The browser's default grey is too faint on the panel; Firefox also dims it. */
+.itemInput::placeholder {
+  color: var(--color-border);
+  opacity: 1;
+}
+
 .bidCard {
   container-type: inline-size;
   display: flex;
