@@ -50,6 +50,20 @@
   .address {
     min-width: 0;
   }
+
+  .screen {
+    position: relative;
+  }
+
+  /*
+   * In the space below the header, taking no height: with the long address, a line of its own
+   * would push the screen beyond 720 px.
+   */
+  .screen > .error {
+    position: absolute;
+    inset: -20px 40px auto;
+    line-height: 20px;
+  }
 }
 
 .screen {
