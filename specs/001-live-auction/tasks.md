@@ -110,7 +110,7 @@ configuração e estilo visual dispensam teste.
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [X] T024 [P] Escrever em `README.md`, em pt-BR, o que é o site, como usar no evento (inclusive a preferência por computador), como desenvolver e como gerar o site
-- [ ] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido e uso sem internet a partir de `out/`; corrigir o que falhar, começando por um teste quando for comportamento
+- [X] T025 Executar os comandos e todos os cenários e conferências de `specs/001-live-auction/quickstart.md`, incluindo teclado, movimento reduzido e uso sem internet a partir de `out/`; corrigir o que falhar, começando por um teste quando for comportamento
 
 ---
 
