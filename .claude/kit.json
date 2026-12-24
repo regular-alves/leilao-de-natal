@@ -1,0 +1,11 @@
+{
+  "protectedBranches": ["main"],
+  "checks": [
+    ["npm", "test"],
+    ["npm", "run", "lint"],
+    ["npm", "run", "build"]
+  ],
+  "forbiddenCommands": [],
+  "app": { "devCommand": ["npm", "run", "dev"], "port": 3000, "loginPath": "/" },
+  "preflight": []
+}
