@@ -34,27 +34,17 @@ continua em `/`, sem mudança. Decisões e motivos em [research.md](./research.m
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-| Princípio (v1.1.0) | Situação |
+| Princípio (v2.0.0) | Situação |
 |--------------------|----------|
-| I. Static and Single-Device | **Violado** pelo pedido: rota de servidor, serviço externo e vários aparelhos |
+| I. Static and Single-Device | OK pela exceção de `/v2`: uma rota que só emite tokens, sem dados do leilão no servidor |
 | II. Test-First | OK: regras puras e canal falso permitem testar sem rede |
 | III. Trustworthy Bids and Timer | OK: um só aparelho decide; tempo pelo relógio; regras sem React, DOM ou Ably |
 | IV. Faithful and Accessible Interface | OK: cores, fontes e festão da v1. Não há protótipo do celular; o contrato de interface o substitui |
 | V. Simplicity | OK: uma dependência, justificada em [research.md](./research.md#2-ably) |
-| Technical Constraints | **Violado**: export estático e uso sem internet |
+| Technical Constraints | OK: `/` continua estática e sem depender da internet depois de aberta |
 
-**Resultado**: a implementação só pode começar depois que o dono aprovar a emenda abaixo. O design não cria outras
-violações.
-
-### Emenda proposta (versão 2.0.0)
-
-Texto a acrescentar ao princípio I, com a ressalva correspondente nas restrições técnicas:
-
-> The rules above apply to the version at `/`. The version under `/v2` MAY sync devices through Ably and MAY use one
-> server route, which only issues Ably tokens. It MUST NOT store auction data on a server. The Ably key MUST stay on the
-> server. The page at `/` MUST stay prerendered and keep working offline once loaded.
-
-É uma mudança MAJOR, porque redefine um princípio. Ajuste também `.claude/kit.md`, que repete essas regras.
+A v2 contrariava a versão 1.1.0. O dono aprovou a emenda 2.0.0 em 2026-12-24; ela está nesta branch, na constituição e em
+`.claude/kit.md`, e chega à `main` junto com a v2.
 
 ## Design
 
@@ -153,6 +143,8 @@ Os testes ficam ao lado de cada arquivo.
 dois usos presentes: o Ably e o canal falso dos testes.
 
 ## Complexity Tracking
+
+Pontos que exigiram a emenda 2.0.0 ou que acrescentam complexidade:
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|

@@ -20,17 +20,14 @@ revista com o dono.
 
 ### Conflitos com o projeto atual
 
-A v2 contraria regras em vigor. Resolva estes pontos primeiro:
-
-1. **Constituição** (`.specify/memory/constitution.md`, 1.1.0): o princípio I proíbe código de servidor, serviço externo
-   de dados e sincronização entre aparelhos, e as restrições técnicas exigem export estático e uso sem internet. É
-   preciso uma emenda aprovada pelo dono que abra exceção para a v2 e mantenha as regras para a v1. Ajuste também
-   `.claude/kit.md`.
+1. **Constituição**: resolvido. A versão 1.1.0 proibia servidor, serviço externo e vários aparelhos. O dono aprovou em
+   2026-12-24 a emenda 2.0.0, que abre exceção para `/v2` e mantém as regras da v1. Ela está nesta branch, assim como o
+   ajuste em `.claude/kit.md`.
 2. **`next.config.ts`** usa `output: "export"`, que só gera arquivos estáticos. A rota de token depende da requisição e
    os códigos de sala só existem em tempo de uso, então essa opção precisa sair. A página da v1 deve continuar gerada no
    build e funcionando sem internet depois de aberta. O build deixa de criar `out/`: revise o que depende dessa pasta,
    como o `quickstart.md` da 001.
-3. **Dependência nova**: a SDK do Ably precisa ser justificada no plano (princípio V).
+3. **Dependência nova**: a SDK do Ably, justificada em [research.md](./research.md#2-ably).
 
 ### Estado do código em 2026-12-24
 
@@ -260,6 +257,5 @@ Escolhas feitas ao escrever a spec, por não constarem do pedido:
 ## Como começar
 
 1. Confirme que a 001 foi concluída e está na `main`.
-2. Peça ao dono a aprovação da emenda à constituição.
-3. Atualize a branch `002-live-guest-bids` com a `main` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
-4. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-tasks`.
+2. Atualize a branch `002-live-guest-bids` com a `main` e aponte `.specify/feature.json` para `specs/002-live-guest-bids`.
+3. Revise as [Assumptions](#assumptions) com o dono e siga com `/kit:speckit-tasks`.
