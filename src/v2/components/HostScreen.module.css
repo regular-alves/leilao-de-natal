@@ -19,7 +19,6 @@
   font-weight: 800;
 }
 
-/* Small enough for the address of a deployment to stay on the line of the code at 1280 px. */
 .address {
   color: var(--color-cream);
   font-size: 22px;
@@ -31,6 +30,26 @@
   color: var(--color-muted);
   font-size: 18px;
   font-weight: 600;
+}
+
+/*
+ * Beside the title even with the long address of a preview, which then takes two lines: a line of
+ * its own would push the controls below 720 px.
+ */
+@media (min-width: 1280px) {
+  .room {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+  }
+
+  .roomCode,
+  .guests {
+    white-space: nowrap;
+  }
+
+  .address {
+    min-width: 0;
+  }
 }
 
 .screen {
