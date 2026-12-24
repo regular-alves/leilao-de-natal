@@ -23,6 +23,9 @@ export type HostAuction = {
 export type HostAction = { now: number } & (
   | { type: "tick" }
   | { type: "start" }
+  | { type: "pause" }
+  | { type: "undo" }
+  | { type: "reset" }
   | { type: "rename"; name: string }
   | { type: "bid"; request: BidRequest; guestId: string }
 );
@@ -65,6 +68,17 @@ export function hostAuctionReducer(previous: HostAuction, action: HostAction): H
       const remaining = timer.status === "paused" ? timer.remainingMs : totalMs;
       return { ...state, now, timer: { status: "running", endsAt: now + remaining }, turn: turn + 1 };
     }
+    case "pause": {
+      if (timer.status !== "running") return state;
+      const remaining = Math.min(timer.endsAt - now, totalMs);
+      return { ...state, now, timer: { status: "paused", remainingMs: remaining }, turn: turn + 1 };
+    }
+    case "undo":
+      if (timer.status === "ended" || state.bids.length === 0) return state;
+      return { ...state, now, bids: state.bids.slice(0, -1), turn: turn + 1 };
+    case "reset":
+      // The turn goes on, so that no request of the previous item is valid again.
+      return { ...state, now, itemName: "", bids: [], timer: { status: "idle" }, turn: turn + 1 };
     case "rename":
       return { ...state, now, itemName: action.name };
     case "bid": {

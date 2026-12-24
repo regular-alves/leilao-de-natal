@@ -169,6 +169,151 @@ describe("bid", () => {
   });
 });
 
+/** Running, with R$ 10 of Ana and then R$ 5 of Beto. */
+const disputed = () =>
+  run(
+    started(),
+    { type: "rename", name: "Cesta", now: T0 },
+    bid("r1", 1, 10),
+    bid("r2", 2, 5, T0 + 2_000, "Beto"),
+  );
+
+/** Sent with the turn seen before the action of the host, arriving after it. */
+function expectInTransitRefused(before: HostAuction, after: HostAuction) {
+  const late = run(after, bid("late", before.turn, 5, after.now));
+
+  expect(late.bids).toEqual(after.bids);
+  expect(late.recentAccepted).not.toContain("late");
+}
+
+describe("pause", () => {
+  it("stops the countdown, keeping the remaining time, and changes the turn", () => {
+    const before = started();
+
+    const state = run(before, { type: "pause", now: T0 + 15_000 });
+
+    expect(state.timer).toEqual({ status: "paused", remainingMs: 45_000 });
+    expect(state.turn).toBe(2);
+    expect(remainingTime(state, T0 + 90_000)).toBe(45_000);
+  });
+
+  it("never keeps more than the total, if the clock of the host goes back", () => {
+    const state = run(started(), { type: "pause", now: T0 - 5_000 });
+
+    expect(state.timer).toEqual({ status: "paused", remainingMs: 60_000 });
+  });
+
+  it.each<[string, HostAuction]>([
+    ["stopped", initial()],
+    ["paused", run(started(), { type: "pause", now: T0 })],
+    ["ended", run(started(), { type: "tick", now: T0 + 60_000 })],
+  ])("does nothing while %s", (_, before) => {
+    expect(run(before, { type: "pause", now: T0 + 61_000 })).toBe(before);
+  });
+
+  it("is too late when the time is up", () => {
+    const state = run(started(), { type: "pause", now: T0 + 60_000 });
+
+    expect(state.timer).toEqual({ status: "ended" });
+  });
+
+  it("refuses a request on its way, even after resuming", () => {
+    const before = started();
+    const paused = run(before, { type: "pause", now: T0 + 1_000 });
+
+    expectInTransitRefused(before, paused);
+    expectInTransitRefused(before, run(paused, { type: "start", now: T0 + 2_000 }));
+  });
+});
+
+describe("undo", () => {
+  it("brings back the previous bid and leader, without changing the time", () => {
+    const before = disputed();
+
+    const state = run(before, { type: "undo", now: T0 + 30_000 });
+
+    expect(currentBid(state)).toBe(10);
+    expect(leader(state)).toEqual({ id: "guest-Ana", name: "Ana" });
+    expect(state.timer).toEqual(before.timer);
+    expect(state.turn).toBe(before.turn + 1);
+    expect(state.itemName).toBe("Cesta");
+  });
+
+  it("leaves nobody ahead after the only bid", () => {
+    const state = run(started(), bid("r1", 1), { type: "undo", now: T0 + 2_000 });
+
+    expect(currentBid(state)).toBe(0);
+    expect(leader(state)).toBeNull();
+  });
+
+  it("works while paused, keeping the pause", () => {
+    const state = run(disputed(), { type: "pause", now: T0 + 12_000 }, { type: "undo", now: T0 + 30_000 });
+
+    expect(currentBid(state)).toBe(10);
+    expect(state.timer).toEqual({ status: "paused", remainingMs: 50_000 });
+  });
+
+  it("does nothing without bids", () => {
+    const before = started();
+
+    expect(run(before, { type: "undo", now: T0 })).toBe(before);
+    expect(run(initial(), { type: "undo", now: T0 }).turn).toBe(0);
+  });
+
+  it("does nothing after the end", () => {
+    const state = run(disputed(), { type: "undo", now: T0 + 70_000 });
+
+    expect(state.timer).toEqual({ status: "ended" });
+    expect(currentBid(state)).toBe(15);
+  });
+
+  it("refuses a request on its way, even with the same value of the bid again", () => {
+    const before = run(started(), bid("r1", 1, 10));
+
+    const after = run(before, bid("r2", before.turn, 5, T0 + 2_000, "Beto"), { type: "undo", now: T0 + 3_000 });
+
+    expect(currentBid(after)).toBe(currentBid(before));
+    expectInTransitRefused(before, after);
+  });
+});
+
+describe("reset", () => {
+  it("clears the item and the bids and stops at the total, with a new turn", () => {
+    const before = disputed();
+
+    const state = run(before, { type: "reset", now: T0 + 5_000 });
+
+    expect(state.itemName).toBe("");
+    expect(state.bids).toEqual([]);
+    expect(leader(state)).toBeNull();
+    expect(state.timer).toEqual({ status: "idle" });
+    expect(remainingTime(state, T0 + 5_000)).toBe(60_000);
+    expect(state.turn).toBe(before.turn + 1);
+  });
+
+  it("keeps the settings and allows another item after the end", () => {
+    const settings = { bidValues: [1, 2], totalSeconds: 30 };
+
+    const state = run(
+      createHostAuction(settings),
+      { type: "start", now: T0 },
+      { type: "tick", now: T0 + 30_000 },
+      { type: "reset", now: T0 + 40_000 },
+      { type: "start", now: T0 + 50_000 },
+    );
+
+    expect(state.settings).toEqual(settings);
+    expect(state.timer).toEqual({ status: "running", endsAt: T0 + 80_000 });
+  });
+
+  it("refuses a request on its way, even after the next start", () => {
+    const before = started();
+    const after = run(before, { type: "reset", now: T0 + 1_000 }, { type: "start", now: T0 + 2_000 });
+
+    expectInTransitRefused(before, after);
+  });
+});
+
 describe("room state", () => {
   it("describes the auction with the remaining time", () => {
     const state = run(started(), { type: "rename", name: "Cesta", now: T0 }, bid("r1", 1, 20));

@@ -75,7 +75,7 @@ testes da v1 em `src/` não podem ser alterados (FR-001 e FR-002).
 
 **Independent Test**: cenário 4 do `quickstart.md`
 
-- [ ] T016 [US2] TDD em `src/v2/rules/hostAuction.test.ts` e `src/v2/rules/hostAuction.ts`: `pause`, `undo` e `reset` conforme `data-model.md`. `undo` devolve o líder anterior e não muda o tempo; `reset` mantém os ajustes. Cobrir pedido em trânsito recusado depois de cada ação
+- [X] T016 [US2] TDD em `src/v2/rules/hostAuction.test.ts` e `src/v2/rules/hostAuction.ts`: `pause`, `undo` e `reset` conforme `data-model.md`. `undo` devolve o líder anterior e não muda o tempo; `reset` mantém os ajustes. Cobrir pedido em trânsito recusado depois de cada ação
 - [ ] T017 [US2] TDD em `src/v2/components/HostApp.test.tsx`, `src/v2/components/HostApp.tsx`, `src/v2/components/HostScreen.tsx` e `src/v2/components/HostScreen.module.css`: Pausar/Continuar, Desfazer e Resetar com textos e disponibilidade da v1, e confirmação do navegador ao sair só com lance registrado
 - [ ] T018 [US2] Acrescentar a `src/v2/components/room.test.tsx` os três cenários de aceitação da US2, conferindo as telas do anfitrião e dos convidados; corrigir o que falhar (depende de T017)
 
