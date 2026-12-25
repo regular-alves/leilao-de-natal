@@ -47,7 +47,9 @@ const ready = (state: Partial<RoomState> = {}) =>
     received(state),
   );
 
-const sent = (view = ready(), now = view.now + 1_000) => run(view, { type: "send", requestId: "r1", now });
+/** The auction on the screen when the guest touches a button. */
+const seen = { turn: 1, session: "s1" };
+const sent = (view = ready(), now = view.now + 1_000) => run(view, { type: "send", requestId: "r1", seen, now });
 
 describe("state received", () => {
   it("counts the time from the arrival, whatever the clock of the phone says", () => {
@@ -91,7 +93,7 @@ describe("request", () => {
   });
 
   it("is not made twice while pending", () => {
-    const view = run(sent(), { type: "send", requestId: "r2", now: T0 + 1_100 });
+    const view = run(sent(), { type: "send", requestId: "r2", seen, now: T0 + 1_100 });
 
     expect(view.pending?.requestId).toBe("r1");
   });
@@ -113,6 +115,16 @@ describe("request", () => {
     expect(view.pending).toBeNull();
     expect(guestNotices(view)).toContain(refused);
   });
+
+  it.each([{ turn: 2 }, { session: "s2" }])(
+    "is refused without being sent when the screen still showed the auction before %o",
+    (change) => {
+      const view = sent(ready({ bid: 25, ...change }));
+
+      expect(view.pending).toBeNull();
+      expect(guestNotices(view)).toContain(refused);
+    },
+  );
 
   it("is refused by a new session", () => {
     const view = run(sent(), received({ session: "s2", turn: 0 }));
@@ -153,7 +165,7 @@ describe("request", () => {
     const view = run(
       sent(),
       { type: "tick", now: T0 + 5_000 },
-      { type: "send", requestId: "r2", now: T0 + 6_000 },
+      { type: "send", requestId: "r2", seen, now: T0 + 6_000 },
     );
 
     expect(view.notice).toBeNull();

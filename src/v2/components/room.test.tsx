@@ -72,7 +72,7 @@ function expectOnAll(screens: Screen[], ...texts: string[]) {
 /** Brings the bid to R$ 20, with the countdown running. */
 function startAtTwenty({ host, ana }: ReturnType<typeof openRoom>) {
   host.click("Iniciar leilão");
-  ana.click("+ R$ 20");
+  ana.click("R$ 20");
 }
 
 describe("US1: auction with bids from the phones", () => {
@@ -102,7 +102,7 @@ describe("US1: auction with bids from the phones", () => {
     expect(ana.bid()).toBe("R$ 0");
     expect(ana.clock()).toBe("01:00");
     for (const value of [5, 10, 20, 50]) {
-      expect(ana.screen.getByRole("button", { name: `+ R$ ${value}` })).toBeDisabled();
+      expect(ana.screen.getByRole("button", { name: `R$ ${value}` })).toBeDisabled();
     }
     openGuest("Beto");
     expect(host.screen.getByText("2 convidados")).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("US1: auction with bids from the phones", () => {
     expectOnAll(all, "Tempo restante");
     for (const screen of all) expect(screen.clock()).toBe("00:55");
     for (const guest of [ana, beto]) {
-      expect(guest.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+      expect(guest.screen.getByRole("button", { name: "R$ 5" })).toBeEnabled();
     }
   });
 
@@ -126,7 +126,7 @@ describe("US1: auction with bids from the phones", () => {
     startAtTwenty(room);
     advance(30_000);
 
-    room.ana.click("+ R$ 10");
+    room.ana.click("R$ 30");
 
     expectOnAll([room.host, room.beto], "Ana está na frente");
     expect(room.ana.notices()).toContain("Lance aceito!");
@@ -143,8 +143,8 @@ describe("US1: auction with bids from the phones", () => {
     const { ana, beto, all } = room;
 
     act(() => {
-      fireEvent.click(ana.screen.getByRole("button", { name: "+ R$ 5" }));
-      fireEvent.click(beto.screen.getByRole("button", { name: "+ R$ 5" }));
+      fireEvent.click(ana.screen.getByRole("button", { name: "R$ 25" }));
+      fireEvent.click(beto.screen.getByRole("button", { name: "R$ 25" }));
     });
     advance();
 
@@ -157,7 +157,7 @@ describe("US1: auction with bids from the phones", () => {
   it("6. names the winner on all screens and accepts no more bids", () => {
     const room = openRoom();
     startAtTwenty(room);
-    room.ana.click("+ R$ 10");
+    room.ana.click("R$ 30");
 
     advance(61_000);
 
@@ -166,7 +166,7 @@ describe("US1: auction with bids from the phones", () => {
     expect(room.beto.notices()).not.toContain("Você arrematou!");
     for (const screen of room.all) expect(screen.bid()).toBe("R$ 30");
     for (const guest of [room.ana, room.beto]) {
-      expect(guest.screen.getByRole("button", { name: "+ R$ 5" })).toBeDisabled();
+      expect(guest.screen.getByRole("button", { name: "R$ 35" })).toBeDisabled();
     }
   });
 
@@ -190,7 +190,7 @@ describe("US1: auction with bids from the phones", () => {
 
     expect(caio.bid()).toBe("R$ 20");
     expect(caio.screen.getByText("Ana está na frente")).toBeInTheDocument();
-    expect(caio.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+    expect(caio.screen.getByRole("button", { name: "R$ 25" })).toBeEnabled();
     // Within 1 s of the host's clock.
     const seconds = (screen: Screen) => Number(screen.clock()!.slice(3));
     expect(Math.abs(seconds(caio) - seconds(room.host))).toBeLessThanOrEqual(1);
@@ -200,7 +200,7 @@ describe("US1: auction with bids from the phones", () => {
 describe("US2: several items in the same room", () => {
   const expectBids = (guest: Screen, state: "toBeEnabled" | "toBeDisabled") => {
     for (const value of [5, 10, 20, 50]) {
-      expect(guest.screen.getByRole("button", { name: `+ R$ ${value}` }))[state]();
+      expect(guest.screen.getByRole("button", { name: `R$ ${value}` }))[state]();
     }
   };
 
@@ -227,8 +227,8 @@ describe("US2: several items in the same room", () => {
   it("2. brings back the previous bid and leader on all screens, without changing the time", () => {
     const { host, ana, beto, all } = openRoom();
     host.click("Iniciar leilão");
-    ana.click("+ R$ 10");
-    beto.click("+ R$ 5");
+    ana.click("R$ 10");
+    beto.click("R$ 15");
     advance(10_000);
 
     host.click("Desfazer");
@@ -263,7 +263,7 @@ describe("US2: several items in the same room", () => {
 
     // The next item is disputed without anyone entering again.
     host.click("Iniciar leilão");
-    beto.click("+ R$ 5");
+    beto.click("R$ 5");
     for (const screen of all) expect(screen.bid()).toBe("R$ 5");
     expectOnAll([host, ana], "Beto está na frente");
   });
@@ -279,7 +279,7 @@ describe("time on the phones after an interruption", () => {
     host.click("Iniciar leilão");
 
     act(() => fake.drop(anaId));
-    beto.click("+ R$ 5");
+    beto.click("R$ 5");
     advance(20_000);
     act(() => fake.resume(anaId));
     advance(400);
@@ -322,9 +322,9 @@ describe("US3: connection drops", () => {
   const hostId = () => sessionStorage.getItem("leilao-v2:host-id")!;
   const occupiedText = "Esta sala já está sendo conduzida em outra aba ou aparelho.";
 
-  function expectBlocked(guest: Screen) {
+  function expectBlocked(guest: Screen, currentBid = 0) {
     for (const value of [5, 10, 20, 50]) {
-      expect(guest.screen.getByRole("button", { name: `+ R$ ${value}` })).toBeDisabled();
+      expect(guest.screen.getByRole("button", { name: `R$ ${currentBid + value}` })).toBeDisabled();
     }
   }
 
@@ -336,7 +336,7 @@ describe("US3: connection drops", () => {
     const beto = openGuest("Beto");
     advance(400);
     host.click("Iniciar leilão");
-    beto.click("+ R$ 20");
+    beto.click("R$ 20");
     const network = (change: "drop" | "stall" | "restore" | "resume") => {
       act(() => fake[change](anaId));
       advance();
@@ -350,7 +350,7 @@ describe("US3: connection drops", () => {
     network("drop");
 
     expect(ana.notices()).toBe("Reconectando…");
-    expectBlocked(ana);
+    expectBlocked(ana, 20);
   });
 
   it.each(["restore", "resume"] as const)(
@@ -358,8 +358,8 @@ describe("US3: connection drops", () => {
     (back) => {
       const { host, ana, beto, network } = disputeWithAna();
       network("drop");
-      ana.click("+ R$ 50");
-      beto.click("+ R$ 5");
+      ana.click("R$ 70");
+      beto.click("R$ 25");
       advance(5_000);
 
       network(back);
@@ -367,15 +367,15 @@ describe("US3: connection drops", () => {
 
       for (const screen of [host, ana]) expect(screen.bid()).toBe("R$ 25");
       expect(ana.clock()).toBe(host.clock());
-      expect(ana.screen.getByRole("button", { name: "+ R$ 5" })).toBeEnabled();
+      expect(ana.screen.getByRole("button", { name: "R$ 30" })).toBeEnabled();
     },
   );
 
   it("2. refuses a bid sent again by the SDK after a drop not noticed yet, if the auction changed", () => {
     const { host, ana, beto, network } = disputeWithAna();
     network("stall");
-    ana.click("+ R$ 50");
-    beto.click("+ R$ 5");
+    ana.click("R$ 70");
+    beto.click("R$ 25");
     network("drop");
     advance(5_000);
 
@@ -390,7 +390,7 @@ describe("US3: connection drops", () => {
   it("2. takes a bid sent again by the SDK if nothing changed since the touch", () => {
     const { host, ana, network } = disputeWithAna();
     network("stall");
-    ana.click("+ R$ 50");
+    ana.click("R$ 70");
     network("drop");
     advance(5_000);
 
@@ -406,7 +406,7 @@ describe("US3: connection drops", () => {
     const anaId = localStorage.getItem("leilao-v2:guest-id")!;
     advance(400);
     host.click("Iniciar leilão");
-    ana.click("+ R$ 10");
+    ana.click("R$ 10");
 
     act(() => ana.unmount());
     advance();
@@ -461,7 +461,7 @@ describe("US3: connection drops", () => {
     host.click("Iniciar leilão");
     fake.setCopies(3);
 
-    ana.click("+ R$ 10");
+    ana.click("R$ 10");
 
     for (const screen of all) expect(screen.bid()).toBe("R$ 10");
   });
@@ -481,7 +481,7 @@ describe("US3: connection drops", () => {
 
     const second = openHost();
     advance(1_000);
-    room.beto.click("+ R$ 5");
+    room.beto.click("R$ 25");
 
     expect(second.screen.getByText(occupiedText)).toBeInTheDocument();
     for (const screen of room.all) expect(screen.bid()).toBe("R$ 25");
@@ -498,7 +498,7 @@ describe("US3: connection drops", () => {
     advance();
     const second = openHost();
     second.click("Iniciar leilão");
-    room.ana.click("+ R$ 10");
+    room.ana.click("R$ 10");
 
     act(() => fake.restore(firstId));
     advance(1_000);
@@ -506,7 +506,7 @@ describe("US3: connection drops", () => {
     expect(room.host.screen.getByText(occupiedText)).toBeInTheDocument();
     expectOnAll([second, room.ana, room.beto], "Tempo restante");
     for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 10");
-    room.beto.click("+ R$ 5");
+    room.beto.click("R$ 15");
     for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 15");
   });
 
@@ -518,11 +518,11 @@ describe("US3: connection drops", () => {
     advance();
     const second = openHost();
     second.click("Iniciar leilão");
-    room.ana.click("+ R$ 10");
+    room.ana.click("R$ 10");
 
     act(() => fake.restore(firstId));
     advance(1_000);
-    room.beto.click("+ R$ 5");
+    room.beto.click("R$ 15");
 
     expect(room.host.screen.getByText(occupiedText)).toBeInTheDocument();
     for (const screen of [second, room.ana, room.beto]) expect(screen.bid()).toBe("R$ 15");
@@ -541,11 +541,11 @@ describe("US4: values and time of the host", () => {
     host.click("Configurações");
     addFifteen(host);
     for (const guest of [ana, beto]) {
-      expect(guest.screen.getByRole("button", { name: "+ R$ 15" })).toBeDisabled();
+      expect(guest.screen.getByRole("button", { name: "R$ 15" })).toBeDisabled();
     }
     host.click("Voltar ao leilão");
     host.click("Iniciar leilão");
-    ana.click("+ R$ 15");
+    ana.click("R$ 15");
 
     for (const screen of all) expect(screen.bid()).toBe("R$ 15");
   });

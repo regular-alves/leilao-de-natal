@@ -47,6 +47,7 @@ Antes da festa, configure a [chave do Ably](#chave-do-ably) e teste com um celul
 2. Os convidados apontam a câmera para o QR code, ou digitam o endereço no navegador. Depois informam o nome e tocam em
    **Entrar no leilão**.
 3. Escreva o nome do item e toque em **Iniciar leilão**. Os lances são dados nos celulares, e só depois de iniciar.
+   Cada botão mostra o valor do lance, já somado: com o lance atual em R$ 10, aparecem R$ 15, R$ 20, R$ 30 e R$ 60.
 4. No fim, a tela mostra quem arrematou. Anote, porque o site não guarda o histórico.
 5. Toque em **Resetar leilão** para o próximo item. A sala e os convidados continuam.
 

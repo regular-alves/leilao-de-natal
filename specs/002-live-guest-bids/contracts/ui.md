@@ -35,7 +35,7 @@ Para telas a partir de 320 px de largura, com lance, tempo e botões visíveis s
 |----------|-------|
 | Entrada | Campo "Seu nome", limite de 20 caracteres, e botão "Entrar no leilão" |
 | Nome vazio | "Informe seu nome para entrar." |
-| Botões de lance | "+ R$ 10", com altura mínima de 64 px |
+| Botões de lance | O total depois do lance (atual + incremento): com R$ 10 e incremento de R$ 5, "R$ 15". Altura mínima de 64 px |
 | Liderando | "Você está na frente!" |
 | Lance enviado | "Enviando lance…" |
 | Lance aceito | "Lance aceito!" |

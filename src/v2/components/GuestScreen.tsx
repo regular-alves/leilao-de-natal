@@ -81,6 +81,11 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
   const bid = formatBRL(room.bid);
   const leading = leaderText(room);
   const available = canBid(view);
+  const touched = useRef<HTMLButtonElement>(null);
+  // The browser takes the focus from the button, disabled while the bid is sent.
+  useEffect(() => {
+    if (available && document.activeElement === document.body) touched.current?.focus({ preventScroll: true });
+  }, [available]);
 
   return (
     <>
@@ -105,19 +110,26 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
           {formatClock(remaining)}
         </div>
       </div>
-      <div className={styles.bidButtons} role="group" aria-label="Aumentar o lance">
+      <div className={styles.bidButtons} role="group" aria-label="Dar um lance de">
         {room.bidValues.map((value) => {
-          const [symbol, amount] = formatBRL(value).split(" ");
+          const [symbol, amount] = formatBRL(room.bid + value).split(" ");
           return (
             <button
               key={value}
               type="button"
               className={styles.bidButton}
               disabled={!available}
-              onClick={() => onBid(value)}
+              // The focus comes back after each bid: Enter held would bid again and again.
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && event.repeat) event.preventDefault();
+              }}
+              onClick={(event) => {
+                touched.current = event.currentTarget;
+                onBid(value);
+              }}
             >
               <span className={styles.bidButtonText} style={{ "--chars": amount.length } as CSSProperties}>
-                + {symbol} <span className={styles.bidButtonAmount}>{amount}</span>
+                {symbol} <span className={styles.bidButtonAmount}>{amount}</span>
               </span>
             </button>
           );

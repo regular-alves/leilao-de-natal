@@ -88,9 +88,11 @@ function GuestRoom({ room, connector, guestId, name }: RoomProps) {
   useClock(view.pending !== null || view.room?.timer.status === "running", tick);
 
   function bid(value: number) {
-    const action: GuestAction = { type: "send", requestId: randomUuid(), now: Date.now() };
+    if (!view.room) return;
+    // `view` is what the buttons show: a newer state may have arrived without being drawn yet.
+    const action: GuestAction = { type: "send", requestId: randomUuid(), seen: view.room, now: Date.now() };
     const { next } = apply(action);
-    // Refused by the view, as on a double touch, it is not sent.
+    // Refused by the view, as on a double touch or if the auction changed, it is not sent.
     if (next.pending?.requestId !== action.requestId) return;
     const { requestId, turn } = next.pending;
     channelRef.current?.sendBid({ requestId, turn, value, name });
