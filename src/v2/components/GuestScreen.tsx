@@ -81,6 +81,11 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
   const bid = formatBRL(room.bid);
   const leading = leaderText(room);
   const available = canBid(view);
+  const touched = useRef<HTMLButtonElement>(null);
+  // The browser takes the focus from the button, disabled while the bid is sent.
+  useEffect(() => {
+    if (available && document.activeElement === document.body) touched.current?.focus({ preventScroll: true });
+  }, [available]);
 
   return (
     <>
@@ -114,7 +119,10 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
               type="button"
               className={styles.bidButton}
               disabled={!available}
-              onClick={() => onBid(value)}
+              onClick={(event) => {
+                touched.current = event.currentTarget;
+                onBid(value);
+              }}
             >
               <span className={styles.bidButtonText} style={{ "--chars": amount.length } as CSSProperties}>
                 {symbol} <span className={styles.bidButtonAmount}>{amount}</span>

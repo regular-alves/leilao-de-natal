@@ -261,6 +261,33 @@ describe("auction", () => {
     expect(bidButton(35)).toBeEnabled();
   });
 
+  it("gives the focus back to the button of the bid after the answer", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+    const button = bidButton(30);
+    button.focus();
+    click("R$ 30");
+    // Browsers take the focus from a button that becomes disabled; jsdom does not.
+    button.blur();
+
+    host.publish({ version: 2, turn: 2, bid: 30, recentAccepted: [host.bids[0].request.requestId] });
+
+    expect(bidButton(40)).toHaveFocus();
+  });
+
+  it("leaves the focus where the guest took it while the bid was sent", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+    click("R$ 30");
+    screen.getByRole("main").focus();
+
+    host.publish({ version: 2, turn: 2, bid: 30, recentAccepted: [host.bids[0].request.requestId] });
+
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
   it("tells that the bid was refused", () => {
     const host = addHost();
     enter();
