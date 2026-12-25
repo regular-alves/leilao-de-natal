@@ -119,6 +119,10 @@ function Auction({ view, room, onBid }: ScreenProps & { room: NonNullable<GuestV
               type="button"
               className={styles.bidButton}
               disabled={!available}
+              // The focus comes back after each bid: Enter held would bid again and again.
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && event.repeat) event.preventDefault();
+              }}
               onClick={(event) => {
                 touched.current = event.currentTarget;
                 onBid(value);

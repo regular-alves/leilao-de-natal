@@ -288,6 +288,17 @@ describe("auction", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
+  it("does not repeat the bid while Enter is held", () => {
+    const host = addHost();
+    enter();
+    host.publish();
+
+    // `fireEvent` returns false when the default action, here the click, is prevented.
+    expect(fireEvent.keyDown(bidButton(30), { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(bidButton(30), { key: "Enter", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(bidButton(30), { key: "Tab", repeat: true })).toBe(true);
+  });
+
   it("tells that the bid was refused", () => {
     const host = addHost();
     enter();
