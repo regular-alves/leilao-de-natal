@@ -112,7 +112,8 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  /* That of the largest font: the buttons below do not move when the font gets smaller. */
+  line-height: 70px;
   white-space: nowrap;
 }
 
